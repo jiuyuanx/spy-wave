@@ -3388,6 +3388,7 @@ def main():
     hama_band_js = "{}"
     hama_dye_js = "[]"
     hama_close_js = "[]"
+    hama_yrange_js = "[null,null]"
     hama_mark_area_js = "[]"
     hama_acts = {}
     hama_tip = {}
@@ -3582,6 +3583,11 @@ def main():
                                   ensure_ascii=False)
         hama_dye_js = json.dumps(_dye, ensure_ascii=False)
         hama_close_js = json.dumps(_close390, ensure_ascii=False)
+        _cv = [v for v in _close390 if v is not None]
+        _cpad = (max(_cv) - min(_cv)) * 0.10 if _cv else 0
+        hama_yrange_js = json.dumps(
+            [round(min(_cv) - _cpad, 2), round(max(_cv) + _cpad, 2)]
+            if _cv else [None, None])
 
         # 非成交事件 (pending/午间门, recipe 仪表化输出) 并入 acts,
         # 与开/平行同根合并; 再据合并后的 acts 建悬浮窗 TIP (每 1m bar
@@ -3951,6 +3957,7 @@ def main():
     _sw.append("const HAMA_BAND = " + hama_band_js + ";")
     _sw.append("const HAMA_DYE = " + hama_dye_js + ";")
     _sw.append("const HAMA_CLOSE = " + hama_close_js + ";")
+    _sw.append("const HAMA_YRANGE = " + hama_yrange_js + ";")
     _sw.append("const HAMA_SCAT = " + hama_scat_js + ";")
     _sw.append("const HAMA_MARKAREA = " + hama_mark_area_js + ";")
     _sw.append("const HAMA_INNER = " + json.dumps(hama_inner, ensure_ascii=False) + ";")
@@ -4047,7 +4054,7 @@ return _origEnvTip(ps, barInfo);
     _env_1m_expr = ("line1m"
                     if _env_int_ok else
                     "(isENVELOPE && ENVELOPE_TREND_SEGS.length) ? [] : line1m")
-    _sw.append("      {name: '1m曲线', xAxisIndex: isHAMA ? 0 : 3, data: isHAMA ? HAMA_CLOSE : " + _env_1m_expr + ", lineStyle: {color: isHAMA ? '#111' : (isENVELOPE ? '#1e40af' : '#4da6ff'), width: isHAMA ? 3 : (isENVELOPE ? 2 : 1.2), opacity: isENVELOPE ? 1 : 0.55}, markPoint: {data: spinsData}},")
+    _sw.append("      {name: '1m曲线', xAxisIndex: isHAMA ? 0 : 3, data: isHAMA ? HAMA_CLOSE : " + _env_1m_expr + ", lineStyle: {color: isHAMA ? '#000' : (isENVELOPE ? '#1e40af' : '#4da6ff'), width: isHAMA ? 3 : (isENVELOPE ? 2 : 1.2), opacity: (isENVELOPE || isHAMA) ? 1 : 0.55}, markPoint: {data: spinsData}},")
     if _env_int_ok and not _env_trend_segs:
         _sw.append("      {id: 'env-trend-seg-0', name: 'WER段染色', type: 'line', xAxisIndex: 3, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {color: '#38bdf8', width: 3}, z: 6, data: isENVELOPE ? ENVELOPE_SLOPE_DYE : []},")
     for _si, _sg in enumerate(_env_trend_segs):
@@ -4058,7 +4065,7 @@ return _origEnvTip(ps, barInfo);
         else:
             _sw.append("      {id: 'env-trend-seg-%d', name: '1m趋势段%d', type: 'line', xAxisIndex: 3, yAxisIndex: 0, symbol: 'none', showSymbol: false, lineStyle: {color: %s, width: THEME.envelope.trendWidth}, data: isENVELOPE ? ENVELOPE_TREND_SEGS[%d].data : []}," % (_si, _si, _sg["theme"], _si))
     _sw.append("      {name: 'QQE', data: isHAMA ? HAMA_QQE : (QQE_DEF_DATA ? QQE_DEF_DATA : undefined), markPoint: {data: pinsData}},")
-    _sw.append("      {name: '每单盈亏', data: scatData, label: {show: isENVELOPE ? false : true, opacity: 1, fontSize: scatFS, fontWeight: 'bold', position: 'top', distance: 1, formatter: function(p){return p.data.lbl;}}, markArea: {silent: true, data: isENVELOPE ? ENVELOPE_MARKAREA_1M : []}},")
+    _sw.append("      {name: '每单盈亏', data: scatData, label: {show: (isENVELOPE || isHAMA) ? false : true, opacity: 1, fontSize: scatFS, fontWeight: 'bold', position: 'top', distance: 1, formatter: function(p){return p.data.lbl;}}, markArea: {silent: true, data: isENVELOPE ? ENVELOPE_MARKAREA_1M : (isHAMA ? HAMA_MARKAREA : [])}},")
     _sw.append("      {name: '3mK线', data: isHAMA ? [] : (K3_DEF_DATA ? K3_DEF_DATA : undefined), markArea: {silent: true, data: (isENVELOPE || isHAMA) ? [] : (isCE ? CE_MARKAREA : (isSTVX ? STVX_MARKAREA : (useVH ? VH_MARKAREA : QQE_MARKAREA)))}, markLine: {silent: true, symbol: 'none', label: {show: false}, lineStyle: {color: 'rgba(0,0,0,0.20)', width: 1, type: 'solid'}, data: useVH ? VH_MARKLINE : []}},")
     _sw.append("      {name: '段收益率', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 1, itemStyle: {opacity: 0}, label: {show: true, opacity: 1, fontSize: 8, fontWeight: 'bold', position: 'top', distance: 1, formatter: function(p){return p.data.lbl;}}, data: useVH ? VH_SEG : []},")
     _sw.append("      {id: 'ce-signal', name: 'CE信号', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 1, itemStyle: {opacity: 0}, label: {show: true, fontSize: 12}, z: 6, data: isCE ? CE_BS : []},")
@@ -4102,13 +4109,13 @@ return _origEnvTip(ps, barInfo);
     _sw.append("      {id: 'stvx-maindn', name: '主轨', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 0, showSymbol: false, lineStyle: {color: '#089981', width: 2}, z: 5, data: isSTVX ? STVX_MAINDN : []},")
     _sw.append("      {id: 'stvx-maindn-f', name: '主轨', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 0, showSymbol: false, lineStyle: {color: '#089981', width: 2, opacity: 0.3}, z: 5, data: isSTVX ? STVX_MAINDN_F : []},")
     _sw.append("      {id: 'stvx-mainflips', name: '主轨', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'circle', symbolSize: 10, z: 6, label: {show: true, fontSize: 12}, data: isSTVX ? STVX_MAINFLIPS : []},")
-    _sw.append("      {id: 'hama-kline', name: '1mK线', type: 'candlestick', xAxisIndex: 0, yAxisIndex: 0, itemStyle: {color: '#1a9e54', color0: '#e5484d', borderColor: '#1a9e54', borderColor0: '#e5484d'}, data: isHAMA ? HAMA_OHLC : [], markArea: {silent: true, data: isHAMA ? HAMA_MARKAREA : []}},")
+    _sw.append("      {id: 'hama-kline', name: '1mK线', type: 'candlestick', xAxisIndex: 0, yAxisIndex: 0, itemStyle: {color: '#1a9e54', color0: '#e5484d', borderColor: '#1a9e54', borderColor0: '#e5484d'}, data: isHAMA ? HAMA_OHLC : []},")
     for _hk in range(len(hama_line_segs)):
         _sw.append("      {id: 'hama-ls-%d', name: HAMA_LINE_SEGS[%d].name, type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {width: HAMA_LINE_SEGS[%d].w, color: HAMA_LINE_SEGS[%d].c}, itemStyle: {color: HAMA_LINE_SEGS[%d].c}, z: 5, data: isHAMA ? HAMA_LINE_SEGS[%d].d : []}," % (_hk, _hk, _hk, _hk, _hk, _hk))
     for _hk in range(len(hama_ssl_fills)):
         _sw.append("      {id: 'hama-sslf-b-%d', name: 'SSL', type: 'line', stack: 'hamaSsl%d', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {width: 0}, data: isHAMA ? HAMA_SSL_FILLS[%d].b : []}," % (_hk, _hk, _hk))
         _sw.append("      {id: 'hama-sslf-d-%d', name: 'SSL', type: 'line', stack: 'hamaSsl%d', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {width: 0}, areaStyle: {color: HAMA_SSL_FILLS[%d].c}, data: isHAMA ? HAMA_SSL_FILLS[%d].d : []}," % (_hk, _hk, _hk, _hk))
-    _sw.append("    ], legend: {top: isHAMA ? 48 : 30, selected: {'cumslope': false, 'slope5': false, 'st快版': false, 'st慢版': (isENVELOPE || isSTVX || isHAMA) ? false : true, '9mK线': (isENVELOPE || isHAMA) ? false : true, '9m QQE': (isENVELOPE || isHAMA) ? false : true, '3mK线': (isENVELOPE || isHAMA) ? false : true, '1mK线': isHAMA ? false : true, 'QQE': isENVELOPE ? false : true, '80%衰减线': (isENVELOPE || isHAMA) ? false : true, '翻仓线': (isENVELOPE || isHAMA) ? false : true, '回补门槛': (isENVELOPE || isHAMA) ? false : true}}, xAxis: [{data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {type: isHAMA ? 'category' : 'value', data: isHAMA ? HAMA_TIMES1M : undefined, min: isHAMA ? null : (isENVELOPE ? -1/6 : -0.5), max: isHAMA ? null : (isENVELOPE ? 779/6 : 129.5)}], yAxis: [{min: isENVELOPE ? " + env_min_js + " : null, max: isENVELOPE ? " + env_max_js + " : " + str(y_max_js) + "}, {show: isENVELOPE ? false : true}], grid: [{height: isENVELOPE ? '88%' : ('38%')}, {height: isENVELOPE ? '0%' : '42%'}]")
+    _sw.append("    ], legend: {top: isHAMA ? 48 : 30, selected: {'cumslope': false, 'slope5': false, 'st快版': false, 'st慢版': (isENVELOPE || isSTVX || isHAMA) ? false : true, '9mK线': (isENVELOPE || isHAMA) ? false : true, '9m QQE': (isENVELOPE || isHAMA) ? false : true, '3mK线': (isENVELOPE || isHAMA) ? false : true, '1mK线': isHAMA ? false : true, 'QQE': isENVELOPE ? false : true, '80%衰减线': (isENVELOPE || isHAMA) ? false : true, '翻仓线': (isENVELOPE || isHAMA) ? false : true, '回补门槛': (isENVELOPE || isHAMA) ? false : true}}, xAxis: [{data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {type: isHAMA ? 'category' : 'value', data: isHAMA ? HAMA_TIMES1M : undefined, min: isHAMA ? null : (isENVELOPE ? -1/6 : -0.5), max: isHAMA ? null : (isENVELOPE ? 779/6 : 129.5)}], yAxis: [{min: isHAMA ? HAMA_YRANGE[0] : (isENVELOPE ? " + env_min_js + " : null), max: isHAMA ? HAMA_YRANGE[1] : (isENVELOPE ? " + env_max_js + " : " + str(y_max_js) + ")}, {show: isENVELOPE ? false : true}], grid: [{height: isENVELOPE ? '88%' : ('38%')}, {height: isENVELOPE ? '0%' : '42%'}]")
     _sw.append("  });")
     # Envelope 版隐藏主图 dataZoom 滑条 (2026-11-19 user 令: 省空间;
     # 缩放走鼠标/双指 inside + 子面板联动, 切回其他版本自动恢复)。
