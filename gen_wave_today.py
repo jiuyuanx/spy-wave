@@ -3614,6 +3614,40 @@ def main():
                 return "#00b300" if sh >= 2 else "#2fbf2f"
             return "#ff0000" if sh <= -2 else "#ff4020"
 
+        # 悬浮窗浮盈四数 (与研究页同一算法, 2026-11-29 user 令): 每笔单从
+        # 开仓根起逐根收盘算浮盈 (统一公式 9.88Δ + 0.311Δ², -100 口径),
+        # 盈利峰值/亏损峰值 = 开仓以来最高/最低, 出场根用实际平仓价收尾;
+        # 回吐比例 = (峰值-当前)/峰值 (峰值<=0 不定义), 回弹比例 =
+        # (当前-亏损峰值)/|亏损峰值| (亏损峰值>=0 不定义)。只作显示。
+        def _roi_j(_dir, _ep, _xp):
+            _d = _xp - _ep
+            _r = (9.88 * _d + 0.311 * _d * _d) if _dir == 1 \
+                else (-9.88 * _d + 0.311 * _d * _d)
+            return max(_r, -100.0)
+
+        _hcur = [None] * _hn
+        _hpk = [None] * _hn
+        _htr = [None] * _hn
+        _hgb = [None] * _hn
+        _hrb = [None] * _hn
+        for _t in _htrds:
+            _pk = -1e18
+            _tr = 1e18
+            for _i in range(_t["eb"], min(_t["xb"], _hn - 1) + 1):
+                _px = _hclose[_i] if _i < _t["xb"] else _t["xp"]
+                _r = _roi_j(_t["dir"], _t["ep"], _px)
+                if _r > _pk:
+                    _pk = _r
+                if _r < _tr:
+                    _tr = _r
+                _hcur[_i] = round(_r, 2)
+                _hpk[_i] = round(_pk, 2)
+                _htr[_i] = round(_tr, 2)
+                _hgb[_i] = round((_pk - _r) / _pk * 100, 1) \
+                    if _pk > 0 else None
+                _hrb[_i] = round((_r - _tr) / -_tr * 100, 1) \
+                    if _tr < 0 else None
+
         for _i in range(_hn):
             _ts = hama_times1m[_i]
             _hv = _hpl["hist"][_i]
@@ -3642,6 +3676,10 @@ def main():
                 "col": _QCOL_CN.get(_hpl["qcol"][_i], "灰"),
                 "bgx": _bgx,
                 "why": "<br/>".join(hama_acts.get(_ts, []))}
+            if _hcur[_i] is not None:
+                hama_tip[_ts]["pf"] = {
+                    "cur": _hcur[_i], "pk": _hpk[_i], "gb": _hgb[_i],
+                    "tr": _htr[_i], "rb": _hrb[_i]}
 
         def _hama_pin(bar, value, color, rs_txt, rev_edge=False,
                       wait=False, ctr_edge=False):
@@ -3996,6 +4034,7 @@ var qc2 = {'蓝': '#2563eb', '红': '#dc2626', '灰': '#9ca3af'}[h.col] || '#9ca
 var s2 = '<b>' + t2 + '</b><br/>开' + h.o + ' 收' + h.c;
 s2 += '<br/>QQE <span style=\\'color:' + qc2 + '\\'><b>' + h.qqe + '</b></span>（' + h.col + '）';
 if (h.bgx) s2 += '<br/>' + h.bgx;
+if (h.pf) { s2 += '<br/>当前浮盈 ' + h.pf.cur.toFixed(1) + '%'; s2 += '<br/>盈利峰值 ' + h.pf.pk.toFixed(1) + '%'; s2 += '<br/>回吐比例 ' + (h.pf.gb !== null && h.pf.gb !== undefined ? h.pf.gb.toFixed(1) + '%' : '-'); s2 += '<br/>亏损峰值 ' + h.pf.tr.toFixed(1) + '%'; s2 += '<br/>回弹比例 ' + (h.pf.rb !== null && h.pf.rb !== undefined ? h.pf.rb.toFixed(1) + '%' : '-'); }
 if (h.why) s2 += '<br/>' + h.why;
 else s2 += '<br/><span style=\\'color:#888\\'>无Hama动作</span>';
 return s2;

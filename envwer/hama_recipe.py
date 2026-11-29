@@ -2641,6 +2641,24 @@ _RENDER_JS = """
   pushHama('hama', 'hama_shade', 2.6, 'HAMA');
   pushHama('hama3_line', 'hama3_shade', 1.6, 'HAMA3');
   var qqe = dd.bars.map(function(b, i){ return {value: dd.hist[i], itemStyle: {color: dd.qcol[i] === 1 ? '#2563eb' : (dd.qcol[i] === -1 ? '#dc2626' : '#9ca3af')}}; });
+  // 悬浮窗浮盈四数 (与研究页同一算法, 2026-11-29 user 令): 每笔单从开仓根起逐根收盘算浮盈
+  // (统一公式 9.88Δ + 0.311Δ², -100 口径), 盈利峰值/亏损峰值 = 开仓以来最高/最低浮盈;
+  // 出场根用实际平仓价收尾。回吐比例 = (峰值-当前)/峰值, 峰值<=0 不定义;
+  // 回弹比例 = (当前-亏损峰值)/|亏损峰值|, 亏损峰值>=0 不定义。只作显示。
+  function roiJ(dir, ep, xp) { var d = xp - ep; var r = dir === 1 ? 9.88 * d + 0.311 * d * d : -9.88 * d + 0.311 * d * d; return Math.max(r, -100.0); }
+  var pkArr = new Array(n).fill(null), curArr = new Array(n).fill(null), trArr = new Array(n).fill(null), gbRaw = new Array(n).fill(null), rbRaw = new Array(n).fill(null);
+  dd.trades.forEach(function(t){
+    var pk = -1e9, tr = 1e9;
+    for (var i = t.eb; i <= t.xb && i < n; i++) {
+      var px = i < t.xb ? close[i] : t.xp;
+      var r = roiJ(t.dir, t.ep, px);
+      if (r > pk) pk = r;
+      if (r < tr) tr = r;
+      curArr[i] = +r.toFixed(2); pkArr[i] = +pk.toFixed(2); trArr[i] = +tr.toFixed(2);
+      gbRaw[i] = pk > 0 ? +((pk - r) / pk * 100).toFixed(1) : null;
+      rbRaw[i] = tr < 0 ? +((r - tr) / -tr * 100).toFixed(1) : null;
+    }
+  });
   var RSN_CN = {DECAY: '衰减出场', DECAYF: '衰减加速出场', FWX: '开盘波加速出场', CTRX: '逆势衰减出场', D4: '连减4根出场', GREY: 'QQE转灰', FLIP: '新波反向', HB: '回补门槛平仓', BG: '背景破', SL: '止损', EOD: '日终平仓'};
   var ev = {};
   dd.trades.forEach(function(t){
@@ -2660,6 +2678,11 @@ _RENDER_JS = """
           ' · HAMA ' + (dd.hama_col[i] === 1 ? '绿' : (dd.hama_col[i] === -1 ? '红' : '黄')) +
           ' · HAMA3 ' + (dd.hama3[i] === 1 ? '绿' : (dd.hama3[i] === -1 ? '红' : '黄')) +
           '<br>QQE ' + dd.hist[i].toFixed(1) + ' ' + col + '<br>' + bg +
+          (curArr[i] !== null ? '<br>当前浮盈 ' + curArr[i].toFixed(1) + '%' +
+            '<br>盈利峰值 ' + pkArr[i].toFixed(1) + '%' +
+            '<br>回吐比例 ' + (gbRaw[i] !== null ? gbRaw[i].toFixed(1) + '%' : '-') +
+            '<br>亏损峰值 ' + trArr[i].toFixed(1) + '%' +
+            '<br>回弹比例 ' + (rbRaw[i] !== null ? rbRaw[i].toFixed(1) + '%' : '-') : '') +
           (ev[i] ? '<br><b>' + ev[i].join('</b><br><b>') + '</b>' : '');
       }},
     grid: [{left: 52, right: 14, top: 26, height: '62%'}, {left: 52, right: 14, top: '74%', height: '18%'}],
