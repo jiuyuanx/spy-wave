@@ -717,7 +717,7 @@ if (h) {
 var qc2 = {'蓝': '#2563eb', '红': '#dc2626', '灰': '#9ca3af'}[h.col] || '#9ca3af';
 var s2 = '<b>' + t2 + '</b><br/>开' + h.o + ' 收' + h.c;
 s2 += '<br/>QQE <span style=\'color:' + qc2 + '\'><b>' + h.qqe + '</b></span>（' + h.col + '）';
-if (h.bgx) s2 += '<br/>' + h.bgx;
+if (h.bgx) s2 += '<br/>' + h.bgx; if (h.pf) { s2 += '<br/>当前浮盈 ' + h.pf.cur.toFixed(1) + '%'; s2 += '<br/>盈利峰值 ' + h.pf.pk.toFixed(1) + '%'; s2 += '<br/>回吐比例 ' + (h.pf.gb !== null && h.pf.gb !== undefined ? h.pf.gb.toFixed(1) + '%' : '-'); s2 += '<br/>亏损峰值 ' + h.pf.tr.toFixed(1) + '%'; s2 += '<br/>回弹比例 ' + (h.pf.rb !== null && h.pf.rb !== undefined ? h.pf.rb.toFixed(1) + '%' : '-'); }
 if (h.why) s2 += '<br/>' + h.why;
 else s2 += '<br/><span style=\'color:#888\'>无Hama动作</span>';
 return s2;
