@@ -250,6 +250,7 @@ function switchVersion(v) {
   var isENV3M = (v === 'ENVELOPE3M');
   var isENV2M = (v === 'ENVELOPE2M');
   var isSTVX = (v === 'STVX');
+  var isHAMA = false;
   var pinsData = isENV2M ? ENVELOPE2M_PINS : (isENV3M ? ENVELOPE3M_PINS : (isENVELOPE ? ENVELOPE_PINS : (isCE ? CE_PINS : (isSTVX ? STVX_PINS : (isST ? VG_PINS : pins)))));
   var spinsData = isENV2M ? ENVELOPE2M_SPINS : (isENV3M ? ENVELOPE3M_SPINS : (isENVELOPE ? ENVELOPE_SPINS : (isCE ? CE_SPINS : (isSTVX ? STVX_SPINS : (isST ? VG_SPINS : spins)))));
   var scatData = isENV2M ? ENVELOPE2M_SCAT : (isENV3M ? ENVELOPE3M_SCAT : (isENVELOPE ? ENVELOPE_SCAT_1M : (isCE ? CE_SCAT : (isSTVX ? STVX_SCAT : (isST ? VG_SCAT : QQE_SCAT)))));
@@ -873,6 +874,8 @@ function __hamaSwitchV3(v){
   document.title = TITLES3[v];
   if (window._verBtns3) { window._verBtns3.forEach(function(b){ var on = (b.dataset.ver === v); b.style.background = on ? '#2b7fff' : '#fff'; b.style.borderColor = on ? '#2b7fff' : '#ccc'; b.style.color = on ? '#fff' : '#333'; }); }
   var _emw = document.getElementById('envModeWrap'); if (_emw) _emw.style.display = isENVELOPE ? '' : 'none';
+
+  try { ch.setOption({series: [{id: 'hama-gb', name: '回吐止盈回补', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'circle', symbolSize: 10, itemStyle: {borderColor: '#fff', borderWidth: 1.2}, z: 7, tooltip: {show: false}, data: isHAMA ? HAMA_GB : []}]}); } catch(e) {}
 }
 (function(){
   var FN = null, VER = 'hama', DEFVER = 'live';
@@ -899,6 +902,7 @@ function __hamaSwitchV3(v){
   }
   var savedTblHTML = null;
   var CLEAR = [{id: 'hama-kline', data: [], markArea: {silent: true, data: []}}];
+  CLEAR.push({id: 'hama-gb', data: []});
   for (var i = 0; i < 73; i++) CLEAR.push({id: 'hama-ls-' + i, data: []});
   for (var j = 0; j < 3; j++) { CLEAR.push({id: 'hama-sslf-b-' + j, data: []}); CLEAR.push({id: 'hama-sslf-d-' + j, data: []}); }
   var hamaOn = false, lastVer = DEFVER;
