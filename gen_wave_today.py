@@ -3365,12 +3365,29 @@ def main():
     # ST VX (标题/逐笔表/按钮切换), 主图换 1m 蜡烛 + 1m 轴 (390 槽,
     # 参考 Envelope 版 1m 化), 去 Supertrend, 加 HAMA/SSL 线 (画法照
     # 研究 build_html.py 的 chanSeries/pushHama), QQE 面板换 hama
-    # 自家 1m QQE。数据 = envwer/hama_recipe.day_payload (研究定版
-    # sim 移植, 30% 杠杆真 0DTE); 标题收益率 = 逐笔 ROI 相加
-    # (hama 口径)。计算失败回退空数据集 + 标题标注, 页面不挂。----
+    # 自家 1m QQE。数据 = envwer/hama_recipe.day_payload。
+    # 2026-11-29 user 令同步研究页冠军版: 引擎 = 研究 sim.py 整段
+    # vendored (冠军流: 贴边不开 + 早开 09:30/09:34, 总数对冠军流
+    # 28,384 笔 / +32,415.02 逐分验过); 标题/表格/底纹/标签 =
+    # 全栈口径 (条件补仓 + 回吐/早亏双层 + 顺势午间止盈, 原生家族
+    # 三杠杆逐笔合计); 图上加箱子/中线/禁开区/蓝段染色/贴边 ✖/
+    # 止盈回补/早亏蓝绿点/补仓箭头/试探菱形/留一手 ❌ (美术照研究
+    # 页); 1m 收盘线加粗 (宽 3)、蜡烛默认关。计算失败回退空数据
+    # 集 + 标题标注, 页面不挂。----
     hama_pins, hama_spins = [], []
     hama_scat_js = "[]"
     hama_gb_js = "[]"
+    hama_cr_js = "[]"
+    hama_elcut_js = "[]"
+    hama_elref_js = "[]"
+    hama_add_js = "[]"
+    hama_probe_js = "[]"
+    hama_big_js = "[]"
+    hama_x_js = "[]"
+    hama_box_js = "{}"
+    hama_band_js = "{}"
+    hama_dye_js = "[]"
+    hama_close_js = "[]"
     hama_mark_area_js = "[]"
     hama_acts = {}
     hama_tip = {}
@@ -3445,168 +3462,126 @@ def main():
                 f"平{'call' if _t['dir'] == 1 else 'put'}@{_t['xp']:.2f} "
                 f"{_RSN_CN.get(_t['rsn'], _t['rsn'])}".replace("'", ""))
 
-        # ---- 回吐止盈/回补红绿点 (user 2026-11-27 令; 上线口径, 只画点
-        # 不算钱, 与研究 overlay_yield 状态机逐式一致): 只挂出场时仍逆势
-        # 的单; 峰值门 4, 回吐线 = 固定 0.25 + 峰值 x 8.75%, 窗口第 3..99
-        # 根 (进场根 = 第 1 根); 红点 = 止盈 (全卖口径), 止盈根去跳空
-        # ATR <= 0.2125 才有回补资格, 其后顺向走满 3.0 个 ATR 一次全补
-        # (绿点); 峰值从开仓起算、回补后不重置, 绿点后须先收复到回吐
-        # 小于触发线才重新待发; 绿点上限 = min(平仓信号根-1, 下一笔
-        # 信号根-1)。----
-        _gb_atr = _hpl.get("atr") or []
-
-        def _gb_roi(_dir, _ep, _px):
-            _dd = _px - _ep
-            _r = (9.88 * _dd + 0.311 * _dd * _dd) if _dir == 1 else \
-                (-9.88 * _dd + 0.311 * _dd * _dd)
-            return max(_r, -100.0)
-
-        def _gb_settle(_dir, _p0, _p1):
-            # 结算口径与引擎单一致: 30 倍 gamma, 下限 -100 (只算带回吐
-            # 层的钱时用; 触发判定用上面的 L10 公式, 与研究页同分工)
-            _dd = _p1 - _p0
-            _r = (30.0 * _dd + 2.4 * _dd * _dd) if _dir == 1 else \
-                (-30.0 * _dd + 2.4 * _dd * _dd)
-            return max(_r, -100.0)
-
-        def _fam(_dir, _p0, _p1, _lev):
-            # 原生家族缩放 (user 2026-11-27 定标题三杠杆口径): 直线按
-            # 杠杆等比、弯曲按杠杆平方, 锚点 = 策略原生 30 倍 (30/2.4),
-            # 故 _lev=30 与 _gb_settle/引擎口径一致; 下限 -100。
-            _dd = _p1 - _p0
-            _a = float(_lev)
-            _b = 2.4 * (_lev / 30.0) ** 2
-            _r = (_a * _dd + _b * _dd * _dd) if _dir == 1 else \
-                (-_a * _dd + _b * _dd * _dd)
-            return max(_r, -100.0)
-
+        # ---- 冠军全栈事件点 (user 2026-11-29 令: 日页 hama 版同步
+        # 研究页冠军版; 点位与说明全部由 recipe 载荷的逐笔全栈事件
+        # 给出 — 回吐止盈/回补/转身份全补、早亏止损/回补、条件补仓、
+        # 开盘试探、留一手大柱、贴边过滤; 标题三杠杆 = 载荷 bas
+        # (冠军流逐笔合计) 与 stk (全栈逐笔合计), 原生家族口径) ----
         _LEVS = (10, 20, 30)
-        _fam_base = {10: 0.0, 20: 0.0, 30: 0.0}
-        _fam_gb = {10: 0.0, 20: 0.0, 30: 0.0}
-
-        _gb_pts = []
-        _gb_sum = 0.0
-        for _j, _t in enumerate(_htrds):
-            _fb = {_lev: _fam(_t["dir"], _t["ep"], _t["xp"], _lev)
-                   for _lev in _LEVS}
-            for _lev in _LEVS:
-                _fam_base[_lev] += _fb[_lev]
-            if not _t.get("ctr"):
-                _gb_sum += _t["r"]
-                for _lev in _LEVS:
-                    _fam_gb[_lev] += _fb[_lev]
-                continue
-            _lots = [[1.0, _t["ep"]]]
-            _real = 0.0
-            _real_fam = {10: 0.0, 20: 0.0, 30: 0.0}
-            _touched = False
-            _nxt = _htrds[_j + 1]["trig"] if _j + 1 < len(_htrds) else None
-            _eb, _xs, _xb = _t["eb"], _t["xs"], _t["xb"]
-            _lim = min(_xs - 1, (_nxt - 1) if _nxt is not None else _hn - 1)
-            _pk = -1e18
-            _stage = 0
-            _red = -1
-            _held = 1.0
-            _sold = 0.0
-            _pend = []
-            _cyc = 0
-            for _i in range(_eb, _xs + 1):
-                _px = _hclose[_i] if _i < _xb else _t["xp"]
-                _rt = _gb_roi(_t["dir"], _t["ep"], _px)
-                if _rt > _pk:
-                    _pk = _rt
-                if _pk <= 0:
+        _fam_base = {10: _hpl["bas"]["10"], 20: _hpl["bas"]["20"],
+                     30: _hpl["bas"]["30"]}
+        _fam_gb = {10: _hpl["stk"]["10"], 20: _hpl["stk"]["20"],
+                   30: _hpl["stk"]["30"]}
+        _gb_sum = _fam_gb[30]
+        _gb_pts = []       # 止盈 (红) / 回补 (绿) -> HAMA_GB
+        _cr_pts = []       # 转身份全补 (绿菱形黑边)
+        _elcut_pts = []    # 早亏止损 (蓝点)
+        _elref_pts = []    # 早亏回补 (绿点黑边)
+        _add_pts = []      # 补仓 (紫箭头, 画在信号根收盘)
+        _probe_pts = []    # 开盘试探 (紫菱形框, 画在信号根收盘)
+        _big_pts = []      # 留一手大柱 (❌, 画在信号根收盘)
+        _EV_CN = {"TP": "回吐止盈 · 全卖", "RE": "止盈回补 · 全额补回",
+                  "CR": "转身份全补", "SL": "早亏止损 · 砍满",
+                  "ER": "早亏回补 · 全额补回", "ADD": "补仓"}
+        for _t in _htrds:
+            if _t.get("bq") is not None and _t["bq"] < 1.0:
+                _si = _t["trig"]
+                _probe_pts.append({
+                    "value": [hama_times1m[_si], round(_hclose[_si], 2)]})
+                hama_acts.setdefault(hama_times1m[_si], []).append(
+                    ("开盘试探 · 先进 %d%%" % round(_t["bq"] * 100)
+                     ).replace("'", ""))
+            if _t.get("bx") is not None:
+                _si = _t["bx"]
+                _big_pts.append({
+                    "value": [hama_times1m[_si], round(_hclose[_si], 2)]})
+                hama_acts.setdefault(hama_times1m[_si], []).append(
+                    "留一手大柱 · 振幅≥1.2点且实体≥六成, "
+                    "补仓只先补到 20%".replace("'", ""))
+            for (_eb2, _kind, _px2, _fr2) in _t.get("ev", []):
+                if _kind == "ADD":
+                    _si = _eb2 - 1
+                    _add_pts.append({
+                        "value": [hama_times1m[_si],
+                                  round(_hclose[_si], 2)],
+                        "symbolRotate": 0 if _t["dir"] == 1 else 180})
+                    hama_acts.setdefault(hama_times1m[_si], []).append(
+                        ("补仓 · 本根收盘确认, 次根开盘补入 %d%% @%.2f"
+                         % (round(_fr2 * 100), _px2)).replace("'", ""))
                     continue
-                _line = 0.25 + 0.0875 * _pk
-                _gbv = _pk - _rt
-                _age = _i - _eb + 1
-                if _stage == 0:
-                    if _pk >= 4 and _gbv >= _line and 3 <= _age <= 99:
-                        _red = _i
-                        if _held > 1e-12:
-                            _cyc += 1
-                            _sold = _held
-                            _held = 0.0
-                            _touched = True
-                            _h0 = sum(_lf for _lf, _ in _lots)
-                            _new_lots = []
-                            for _lf, _lp in _lots:
-                                _si = _sold * (_lf / _h0) \
-                                    if _h0 > 0 else 0.0
-                                _real += _si * _gb_settle(
-                                    _t["dir"], _lp, _hclose[_i])
-                                for _lev in _LEVS:
-                                    _real_fam[_lev] += _si * _fam(
-                                        _t["dir"], _lp, _hclose[_i], _lev)
-                                if _lf - _si > 1e-12:
-                                    _new_lots.append([_lf - _si, _lp])
-                            _lots = _new_lots
-                            _gate_ok = (_i < len(_gb_atr)
-                                        and _gb_atr[_i] is not None
-                                        and _gb_atr[_i] <= 0.2125)
-                            _pend = [3.0] if _gate_ok else []
-                            _gb_pts.append({
-                                "value": [hama_times1m[_i],
-                                          round(_hclose[_i], 2)],
-                                "itemStyle": {"color": "#dc2626"}})
-                            _gtxt = ("回吐止盈 · 回吐 %.1f ≥ 线 %.1f "
-                                     "(峰值 %.1f)" % (_gbv, _line, _pk))
-                            if _cyc > 1:
-                                _gtxt += " · 第 %d 轮" % _cyc
-                            if not _gate_ok:
-                                _gtxt += (" · 止盈根 ATR %.3f 超 0.2125, "
-                                          "不回补" % (_gb_atr[_i]
-                                                     if _i < len(_gb_atr)
-                                                     else -1))
-                            hama_acts.setdefault(
-                                hama_times1m[_i], []).append(
-                                _gtxt.replace("'", ""))
-                        else:
-                            _sold = 0.0
-                            _pend = []
-                        _stage = 1
-                elif _stage == 1:
-                    if _i > _lim:
-                        break
-                    _ar = (_gb_atr[_red]
-                           if _red < len(_gb_atr) else None)
-                    if _ar:
-                        _mv = (_hclose[_i] - _hclose[_red]) * _t["dir"]
-                        _still = []
-                        for _k in _pend:
-                            if _mv >= _k * _ar:
-                                _lots.append([_sold, _hclose[_i]])
-                                _gb_pts.append({
-                                    "value": [hama_times1m[_i],
-                                              round(_hclose[_i], 2)],
-                                    "itemStyle": {"color": "#16a34a"}})
-                                hama_acts.setdefault(
-                                    hama_times1m[_i], []).append(
-                                    ("止盈回补 · 顺向走满 3.0 个 ATR"
-                                     + (" · 第 %d 轮" % _cyc if _cyc > 1
-                                        else "")).replace("'", ""))
-                                _held = _sold
-                            else:
-                                _still.append(_k)
-                        _pend = _still
-                        if not _pend:
-                            _stage = 2
-                else:
-                    if _gbv < _line:
-                        _stage = 0
-            if _touched:
-                _gb_sum += _real + sum(
-                    _lf * _gb_settle(_t["dir"], _lp, _t["xp"])
-                    for _lf, _lp in _lots)
-                for _lev in _LEVS:
-                    _fam_gb[_lev] += _real_fam[_lev] + sum(
-                        _lf * _fam(_t["dir"], _lp, _t["xp"], _lev)
-                        for _lf, _lp in _lots)
-            else:
-                _gb_sum += _t["r"]
-                for _lev in _LEVS:
-                    _fam_gb[_lev] += _fb[_lev]
+                _pt = {"value": [hama_times1m[_eb2],
+                                 round(_hclose[_eb2], 2)]}
+                if _kind == "TP":
+                    _pt["itemStyle"] = {"color": "#dc2626"}
+                    _gb_pts.append(_pt)
+                elif _kind == "RE":
+                    _pt["itemStyle"] = {"color": "#16a34a"}
+                    _gb_pts.append(_pt)
+                elif _kind == "CR":
+                    _pt["itemStyle"] = {"color": "#16a34a",
+                                        "borderColor": "#111",
+                                        "borderWidth": 1.2}
+                    _cr_pts.append(_pt)
+                elif _kind == "SL":
+                    _pt["itemStyle"] = {"color": "#2563eb"}
+                    _elcut_pts.append(_pt)
+                elif _kind == "ER":
+                    _pt["itemStyle"] = {"color": "#16a34a",
+                                        "borderColor": "#111",
+                                        "borderWidth": 1.2}
+                    _elref_pts.append(_pt)
+                hama_acts.setdefault(hama_times1m[_eb2], []).append(
+                    ("%s @%.2f" % (_EV_CN.get(_kind, _kind), _px2)
+                     ).replace("'", ""))
+        # 贴边过滤 ✖ (信号根收盘处; call 蓝青 / put 深红)
+        _x_pts = [{"value": [hama_times1m[_e["i"]],
+                             round(_hclose[_e["i"]], 2)],
+                   "itemStyle": {"color": "#0e7490" if _e["dir"] == 1
+                                 else "#991b1b"}}
+                  for _e in _hpl.get("edgeblk", [])]
+        for _e in _hpl.get("edgeblk", []):
+            hama_acts.setdefault(hama_times1m[_e["i"]], []).append(
+                ("贴边不开 · 横盘段里价格贴近近 25 根区间边缘 "
+                 "(≤0.5 个 ATR), 这个 %s 进场被过滤"
+                 % ("call" if _e["dir"] == 1 else "put")).replace("'", ""))
         hama_gb_js = json.dumps(_gb_pts, ensure_ascii=False)
+        hama_cr_js = json.dumps(_cr_pts, ensure_ascii=False)
+        hama_elcut_js = json.dumps(_elcut_pts, ensure_ascii=False)
+        hama_elref_js = json.dumps(_elref_pts, ensure_ascii=False)
+        hama_add_js = json.dumps(_add_pts, ensure_ascii=False)
+        hama_probe_js = json.dumps(_probe_pts, ensure_ascii=False)
+        hama_big_js = json.dumps(_big_pts, ensure_ascii=False)
+        hama_x_js = json.dumps(_x_pts, ensure_ascii=False)
+        # 箱子/禁开区/蓝段染色/1m 收盘 (390 槽对齐; 口径与研究页同:
+        # 箱子 = 往前 25 根最高/最低, 只画 12:00-15:00; 禁开区 = 蓝段
+        # (含延续) 内离边缘 <=0.5 个 ATR 的地带, 台阶式逐根对齐)
+        _rhi, _rlo = _hpl["rhi"], _hpl["rlo"]
+        _ratr, _bluex = _hpl["ratr"], _hpl["bluex"]
+        def _pad390(_arr):
+            return list(_arr) + [None] * (390 - len(_arr))
+        _box_hi, _box_lo, _box_mid = _pad390(_rhi), _pad390(_rlo), [None] * 390
+        _ztB, _ztW, _zbB, _zbW, _ztE, _zbE = ([None] * 390 for _ in range(6))
+        _dye, _close390 = [None] * 390, _pad390(_hclose)
+        for _i in range(min(390, _hn)):
+            if _box_hi[_i] is not None and _box_lo[_i] is not None:
+                _box_mid[_i] = round((_box_hi[_i] + _box_lo[_i]) / 2, 2)
+            if _bluex[_i] and _i >= 150:
+                _dye[_i] = _hclose[_i]
+            if 150 <= _i < 330 and _bluex[_i] \
+                    and _box_hi[_i] is not None and _ratr[_i]:
+                _ztB[_i] = round(_box_hi[_i] - 0.5 * _ratr[_i], 2)
+                _ztW[_i] = round(0.5 * _ratr[_i], 2)
+                _zbB[_i] = _box_lo[_i]
+                _zbW[_i] = round(0.5 * _ratr[_i], 2)
+                _ztE[_i] = _ztB[_i]
+                _zbE[_i] = round(_box_lo[_i] + 0.5 * _ratr[_i], 2)
+        hama_box_js = json.dumps({"hi": _box_hi, "lo": _box_lo,
+                                  "mid": _box_mid}, ensure_ascii=False)
+        hama_band_js = json.dumps({"ztB": _ztB, "ztW": _ztW, "zbB": _zbB,
+                                   "zbW": _zbW, "ztE": _ztE, "zbE": _zbE},
+                                  ensure_ascii=False)
+        hama_dye_js = json.dumps(_dye, ensure_ascii=False)
+        hama_close_js = json.dumps(_close390, ensure_ascii=False)
 
         # 非成交事件 (pending/午间门, recipe 仪表化输出) 并入 acts,
         # 与开/平行同根合并; 再据合并后的 acts 建悬浮窗 TIP (每 1m bar
@@ -3741,7 +3716,7 @@ def main():
             _sx_placed.append((_cbi, _row))
             _sx_max_row = max(_sx_max_row, _row)
             _yy = round(_base + _row * _row_h, 2)
-            _vp = _t["r"]
+            _vp = _t.get("rf", _t["r"])
             _sx_data.append(
                 '{"value":["%s",%.2f],"lbl":"%s","label":{"color":THEME.tradeLabelColor(%s)}}'
                 % (hama_times1m[_cbi], _yy, f"{_vp:+.1f}%", repr(float(_vp))))
@@ -3751,7 +3726,7 @@ def main():
                 _base + (_sx_max_row + 1) * _row_h + _rng * 0.05, 2))
         hama_mark_area_js = "[" + ",".join(
             "[{xAxis:'%s',itemStyle:{color:THEME.pnlBgColorST(%s)}},{xAxis:'%s'}]"
-            % (hama_times1m[_t["eb"]], round(_t["r"], 2),
+            % (hama_times1m[_t["eb"]], round(_t.get("rf", _t["r"]), 2),
                hama_times1m[_t["xb"]])
             for _t in _htrds) + "]"
         # ---- HAMA/SSL 线段 (build_html.py chanSeries/pushHama 逐式) ----
@@ -3806,30 +3781,42 @@ def main():
         # 定额、合计逐笔相加, 与标题同口径) ----
         _hrows = []
         _htot_usd = 0.0
+        _ANN_CN = {"TP": "止盈", "RE": "回补", "CR": "转身份全补",
+                   "SL": "早亏", "ER": "早亏回补", "ADD": "补仓"}
         for _k, _t in enumerate(_htrds, 1):
-            _pnl = 100000.0 * _t["r"] / 100.0
+            _rf = _t.get("rf", _t["r"])
+            _pnl = 100000.0 * _rf / 100.0
             _htot_usd += _pnl
             _ec = "#1a9e54" if _pnl >= 0 else "#e5484d"
+            _ann = []
+            if _t.get("bq") is not None and _t["bq"] < 1.0:
+                _ann.append("试探%d%%" % round(_t["bq"] * 100))
+            for _e2 in _t.get("ev", []):
+                _an = _ANN_CN.get(_e2[1])
+                if _an and _an not in _ann:
+                    _ann.append(_an)
+            _ann_html = ("<br><span style=\"color:#888;font-size:11px\">"
+                         + "·".join(_ann) + "</span>") if _ann else ""
             _hrows.append(
                 f"<tr><td>{_k}</td><td>{hama_times1m[_t['eb']]}</td>"
-                f"<td>开{'Call' if _t['dir'] == 1 else 'Put'}</td><td>—</td>"
+                f"<td>开{'Call' if _t['dir'] == 1 else 'Put'}{_ann_html}</td><td>—</td>"
                 f"<td>—</td><td>{_t['ep']:.2f}</td>"
                 f"<td>{hama_times1m[_t['xb']]}</td><td>—</td>"
                 f"<td>{_t['xp']:.2f}</td>"
                 f"<td style=\"color:#888888;font-weight:bold\">—</td>"
                 f"<td style=\"color:#888888\">—</td>"
                 f"<td style=\"color:{_ec}\">~{'+' if _pnl >= 0 else '-'}${abs(_pnl):,.0f}</td>"
-                f"<td style=\"color:{_ec}\">~{_t['r']:+.1f}%</td></tr>")
+                f"<td style=\"color:{_ec}\">~{_rf:+.1f}%</td></tr>")
         # 合计用载荷 sum (未四舍五入 ROI 逐笔相加, 与标题/sim_out 同
         # 口径; 逐笔行 r 已四舍五入到 2dp, 行合计与总计可差几美元)
-        _htot_usd = _hpl["sum"] * 1000.0
+        _htot_usd = _hpl["stk"]["30"] * 1000.0
         _hrows.append(
             f"<tr style=\"background:#f2f2f2;font-weight:bold\"><td colspan=\"9\">合计"
             f"</td><td>—</td><td></td>"
             f"<td>~{'+' if _htot_usd >= 0 else '-'}${abs(_htot_usd):,.0f}</td><td></td></tr>")
         hama_inner = (
             "<div style=\"font-size:14px;font-weight:bold;margin-bottom:6px\">"
-            "Hama版信号单（SSL×HAMA×QQE，30%杠杆真0DTE口径）</div>"
+            "Hama版信号单（冠军版：贴边不开＋早开＋条件补仓＋双层＋午间止盈，30倍原生口径）</div>"
             "<div style=\"overflow-x:auto\"><table border=\"1\" cellspacing=\"0\" cellpadding=\"6\" "
             "style=\"border-collapse:collapse;font-size:12px;width:100%;text-align:center;white-space:nowrap\">"
             "<tr style=\"background:#f2f2f2\"><th>#</th><th>开仓</th><th>操作</th><th>张数</th>"
@@ -3837,7 +3824,7 @@ def main():
             "<th>预估收益</th><th>预估收益率</th></tr>"
             + "".join(_hrows) + "</table></div>"
             "<div style=\"font-size:11px;color:#888;margin-top:4px\">"
-            "预估=30%杠杆真0DTE公式ROI×$100k/笔、合计逐笔相加（非复利）；"
+            "预估=全栈口径（冠军流＋条件补仓＋回吐/早亏双层＋顺势午间止盈）30倍原生公式ROI×$100k/笔、合计逐笔相加（非复利）；"
             "背景=SSL 1m+HAMA 1m/3m 与 QQE 同色即进场，衰减反转 REV、逆势单 CTR（蓝边圈），出场 DECAY/D4/HB/FLIP/BG，"
             "午间斜率门，FOMC 日不做；非实际成交</div>")
         _hsum = _hpl["sum"]
@@ -3953,6 +3940,17 @@ def main():
     _sw.append("const HAMA_PINS = " + json.dumps(hama_pins, ensure_ascii=False) + ";")
     _sw.append("const HAMA_SPINS = " + json.dumps(hama_spins, ensure_ascii=False) + ";")
     _sw.append("const HAMA_GB = " + hama_gb_js + ";")
+    _sw.append("const HAMA_CR = " + hama_cr_js + ";")
+    _sw.append("const HAMA_ELCUT = " + hama_elcut_js + ";")
+    _sw.append("const HAMA_ELREF = " + hama_elref_js + ";")
+    _sw.append("const HAMA_ADD = " + hama_add_js + ";")
+    _sw.append("const HAMA_PROBE = " + hama_probe_js + ";")
+    _sw.append("const HAMA_BIG = " + hama_big_js + ";")
+    _sw.append("const HAMA_X = " + hama_x_js + ";")
+    _sw.append("const HAMA_BOX = " + hama_box_js + ";")
+    _sw.append("const HAMA_BAND = " + hama_band_js + ";")
+    _sw.append("const HAMA_DYE = " + hama_dye_js + ";")
+    _sw.append("const HAMA_CLOSE = " + hama_close_js + ";")
     _sw.append("const HAMA_SCAT = " + hama_scat_js + ";")
     _sw.append("const HAMA_MARKAREA = " + hama_mark_area_js + ";")
     _sw.append("const HAMA_INNER = " + json.dumps(hama_inner, ensure_ascii=False) + ";")
@@ -4049,7 +4047,7 @@ return _origEnvTip(ps, barInfo);
     _env_1m_expr = ("line1m"
                     if _env_int_ok else
                     "(isENVELOPE && ENVELOPE_TREND_SEGS.length) ? [] : line1m")
-    _sw.append("      {name: '1m曲线', xAxisIndex: isHAMA ? 0 : 3, data: isHAMA ? [] : " + _env_1m_expr + ", lineStyle: {color: isENVELOPE ? '#1e40af' : '#4da6ff', width: isENVELOPE ? 2 : 1.2, opacity: isENVELOPE ? 1 : 0.55}, markPoint: {data: spinsData}},")
+    _sw.append("      {name: '1m曲线', xAxisIndex: isHAMA ? 0 : 3, data: isHAMA ? HAMA_CLOSE : " + _env_1m_expr + ", lineStyle: {color: isHAMA ? '#111' : (isENVELOPE ? '#1e40af' : '#4da6ff'), width: isHAMA ? 3 : (isENVELOPE ? 2 : 1.2), opacity: isENVELOPE ? 1 : 0.55}, markPoint: {data: spinsData}},")
     if _env_int_ok and not _env_trend_segs:
         _sw.append("      {id: 'env-trend-seg-0', name: 'WER段染色', type: 'line', xAxisIndex: 3, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {color: '#38bdf8', width: 3}, z: 6, data: isENVELOPE ? ENVELOPE_SLOPE_DYE : []},")
     for _si, _sg in enumerate(_env_trend_segs):
@@ -4064,7 +4062,24 @@ return _origEnvTip(ps, barInfo);
     _sw.append("      {name: '3mK线', data: isHAMA ? [] : (K3_DEF_DATA ? K3_DEF_DATA : undefined), markArea: {silent: true, data: (isENVELOPE || isHAMA) ? [] : (isCE ? CE_MARKAREA : (isSTVX ? STVX_MARKAREA : (useVH ? VH_MARKAREA : QQE_MARKAREA)))}, markLine: {silent: true, symbol: 'none', label: {show: false}, lineStyle: {color: 'rgba(0,0,0,0.20)', width: 1, type: 'solid'}, data: useVH ? VH_MARKLINE : []}},")
     _sw.append("      {name: '段收益率', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 1, itemStyle: {opacity: 0}, label: {show: true, opacity: 1, fontSize: 8, fontWeight: 'bold', position: 'top', distance: 1, formatter: function(p){return p.data.lbl;}}, data: useVH ? VH_SEG : []},")
     _sw.append("      {id: 'ce-signal', name: 'CE信号', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 1, itemStyle: {opacity: 0}, label: {show: true, fontSize: 12}, z: 6, data: isCE ? CE_BS : []},")
-    _sw.append("      {id: 'hama-gb', name: '回吐止盈回补', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'circle', symbolSize: 10, itemStyle: {borderColor: '#fff', borderWidth: 1.2}, z: 7, tooltip: {show: false}, data: isHAMA ? HAMA_GB : []},")
+    _sw.append("      {id: 'hama-gb', name: '止盈回补', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'circle', symbolSize: 10, itemStyle: {borderColor: '#fff', borderWidth: 1.2}, z: 7, tooltip: {show: false}, data: isHAMA ? HAMA_GB : []},")
+    _sw.append("      {id: 'hama-cr', name: '转身份全补', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'diamond', symbolSize: 12, itemStyle: {color: '#16a34a', borderColor: '#111', borderWidth: 1.2}, z: 7, tooltip: {show: false}, data: isHAMA ? HAMA_CR : []},")
+    _sw.append("      {id: 'hama-elcut', name: '早亏止损', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'circle', symbolSize: 10, itemStyle: {color: '#2563eb', borderColor: '#fff', borderWidth: 1.2}, z: 7, tooltip: {show: false}, data: isHAMA ? HAMA_ELCUT : []},")
+    _sw.append("      {id: 'hama-elref', name: '早亏回补', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'circle', symbolSize: 10, itemStyle: {color: '#16a34a', borderColor: '#111', borderWidth: 1.2}, z: 7, tooltip: {show: false}, data: isHAMA ? HAMA_ELREF : []},")
+    _sw.append("      {id: 'hama-add', name: '补仓', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'arrow', symbolSize: 14, itemStyle: {color: '#7c3aed'}, z: 7, tooltip: {show: false}, data: isHAMA ? HAMA_ADD : []},")
+    _sw.append("      {id: 'hama-probe', name: '试探10%', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'diamond', symbolSize: 23, itemStyle: {color: 'rgba(124,58,237,0)', borderColor: '#7c3aed', borderWidth: 1.6}, z: 4, tooltip: {show: false}, data: isHAMA ? HAMA_PROBE : []},")
+    _sw.append("      {id: 'hama-big', name: '留一手大柱', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'circle', symbolSize: 1, itemStyle: {color: 'rgba(220,38,38,0)'}, label: {show: true, formatter: '❌', fontSize: 15}, z: 8, tooltip: {show: false}, data: isHAMA ? HAMA_BIG : []},")
+    _sw.append("      {id: 'hama-x', name: '贴边过滤', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, symbol: 'path://M-10,-7 L-3,0 L-10,7 L-7,10 L0,3 L7,10 L10,7 L3,0 L10,-7 L7,-10 L0,-3 L-7,-10 Z', symbolSize: 20, z: 9, tooltip: {show: false}, data: isHAMA ? HAMA_X : []},")
+    _sw.append("      {id: 'hama-dye', name: '横盘段', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {width: 3.5, color: '#38bdf8'}, itemStyle: {color: '#38bdf8'}, z: 3, data: isHAMA ? HAMA_DYE : []},")
+    _sw.append("      {id: 'hama-boxhi', name: '价格区间', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {width: 2.2, color: '#6b7280'}, itemStyle: {color: '#6b7280'}, z: 3, data: isHAMA ? HAMA_BOX.hi : []},")
+    _sw.append("      {id: 'hama-boxlo', name: '价格区间', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {width: 2.2, color: '#6b7280'}, itemStyle: {color: '#6b7280'}, z: 3, data: isHAMA ? HAMA_BOX.lo : []},")
+    _sw.append("      {id: 'hama-boxmid', name: '箱子中线', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {width: 2.8, color: '#f97316'}, itemStyle: {color: '#f97316'}, z: 3, data: isHAMA ? HAMA_BOX.mid : []},")
+    _sw.append("      {id: 'hama-ztb', name: '禁开区', type: 'line', stack: 'hzt', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {opacity: 0}, z: 3, data: isHAMA ? HAMA_BAND.ztB : []},")
+    _sw.append("      {id: 'hama-ztw', name: '禁开区', type: 'line', stack: 'hzt', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {opacity: 0}, areaStyle: {color: 'rgba(220,38,38,0.13)'}, z: 3, data: isHAMA ? HAMA_BAND.ztW : []},")
+    _sw.append("      {id: 'hama-zbb', name: '禁开区', type: 'line', stack: 'hzb', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {opacity: 0}, z: 3, data: isHAMA ? HAMA_BAND.zbB : []},")
+    _sw.append("      {id: 'hama-zbw', name: '禁开区', type: 'line', stack: 'hzb', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {opacity: 0}, areaStyle: {color: 'rgba(220,38,38,0.13)'}, z: 3, data: isHAMA ? HAMA_BAND.zbW : []},")
+    _sw.append("      {id: 'hama-zte', name: '禁开区', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {width: 1.1, color: 'rgba(220,38,38,0.65)'}, itemStyle: {color: 'rgba(220,38,38,0.65)'}, z: 3, data: isHAMA ? HAMA_BAND.ztE : []},")
+    _sw.append("      {id: 'hama-zbe', name: '禁开区', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, step: 'end', lineStyle: {width: 1.1, color: 'rgba(220,38,38,0.65)'}, itemStyle: {color: 'rgba(220,38,38,0.65)'}, z: 3, data: isHAMA ? HAMA_BAND.zbE : []},")
     _sw.append("      {id: 'env-upper', name: 'Envelope上轨', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 0, showSymbol: false, lineStyle: {color: THEME.envelope.upper, width: 2}, data: isENVELOPE ? ENVELOPE_UPPER_1M : []},")
     _sw.append("      {id: 'env-lower', name: 'Envelope下轨', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 0, showSymbol: false, lineStyle: {color: THEME.envelope.lower, width: 2}, data: isENVELOPE ? ENVELOPE_LOWER_1M : []},")
     _sw.append("      {id: 'env-chanmid', name: 'Envelope中轨', type: 'line', xAxisIndex: 0, yAxisIndex: 0, symbolSize: 0, showSymbol: false, lineStyle: {color: THEME.envelope.chanmid, width: 2}, data: isENVELOPE ? ENVELOPE_CHANMID_1M : []},")
@@ -4093,7 +4108,7 @@ return _origEnvTip(ps, barInfo);
     for _hk in range(len(hama_ssl_fills)):
         _sw.append("      {id: 'hama-sslf-b-%d', name: 'SSL', type: 'line', stack: 'hamaSsl%d', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {width: 0}, data: isHAMA ? HAMA_SSL_FILLS[%d].b : []}," % (_hk, _hk, _hk))
         _sw.append("      {id: 'hama-sslf-d-%d', name: 'SSL', type: 'line', stack: 'hamaSsl%d', xAxisIndex: 0, yAxisIndex: 0, symbol: 'none', showSymbol: false, silent: true, lineStyle: {width: 0}, areaStyle: {color: HAMA_SSL_FILLS[%d].c}, data: isHAMA ? HAMA_SSL_FILLS[%d].d : []}," % (_hk, _hk, _hk, _hk))
-    _sw.append("    ], legend: {top: isHAMA ? 48 : 30, selected: {'cumslope': false, 'slope5': false, 'st快版': false, 'st慢版': (isENVELOPE || isSTVX || isHAMA) ? false : true, '9mK线': (isENVELOPE || isHAMA) ? false : true, '9m QQE': (isENVELOPE || isHAMA) ? false : true, '3mK线': (isENVELOPE || isHAMA) ? false : true, 'QQE': isENVELOPE ? false : true, '80%衰减线': (isENVELOPE || isHAMA) ? false : true, '翻仓线': (isENVELOPE || isHAMA) ? false : true, '回补门槛': (isENVELOPE || isHAMA) ? false : true}}, xAxis: [{data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {type: isHAMA ? 'category' : 'value', data: isHAMA ? HAMA_TIMES1M : undefined, min: isHAMA ? null : (isENVELOPE ? -1/6 : -0.5), max: isHAMA ? null : (isENVELOPE ? 779/6 : 129.5)}], yAxis: [{min: isENVELOPE ? " + env_min_js + " : null, max: isENVELOPE ? " + env_max_js + " : " + str(y_max_js) + "}, {show: isENVELOPE ? false : true}], grid: [{height: isENVELOPE ? '88%' : ('38%')}, {height: isENVELOPE ? '0%' : '42%'}]")
+    _sw.append("    ], legend: {top: isHAMA ? 48 : 30, selected: {'cumslope': false, 'slope5': false, 'st快版': false, 'st慢版': (isENVELOPE || isSTVX || isHAMA) ? false : true, '9mK线': (isENVELOPE || isHAMA) ? false : true, '9m QQE': (isENVELOPE || isHAMA) ? false : true, '3mK线': (isENVELOPE || isHAMA) ? false : true, '1mK线': isHAMA ? false : true, 'QQE': isENVELOPE ? false : true, '80%衰减线': (isENVELOPE || isHAMA) ? false : true, '翻仓线': (isENVELOPE || isHAMA) ? false : true, '回补门槛': (isENVELOPE || isHAMA) ? false : true}}, xAxis: [{data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {show: isENVELOPE ? false : true, axisPointer: {label: {show: isENVELOPE ? false : true}}, data: isHAMA ? HAMA_TIMES1M : (isENVELOPE ? ENVELOPE_TIMES1M : times)}, {type: isHAMA ? 'category' : 'value', data: isHAMA ? HAMA_TIMES1M : undefined, min: isHAMA ? null : (isENVELOPE ? -1/6 : -0.5), max: isHAMA ? null : (isENVELOPE ? 779/6 : 129.5)}], yAxis: [{min: isENVELOPE ? " + env_min_js + " : null, max: isENVELOPE ? " + env_max_js + " : " + str(y_max_js) + "}, {show: isENVELOPE ? false : true}], grid: [{height: isENVELOPE ? '88%' : ('38%')}, {height: isENVELOPE ? '0%' : '42%'}]")
     _sw.append("  });")
     # Envelope 版隐藏主图 dataZoom 滑条 (2026-11-19 user 令: 省空间;
     # 缩放走鼠标/双指 inside + 子面板联动, 切回其他版本自动恢复)。
@@ -4113,7 +4128,7 @@ return _origEnvTip(ps, barInfo);
     _sw.append("      if (!_hasL2('SSL')) { _ld2.push({name: 'SSL', icon: 'image://data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2212%22><line x1=%220%22 y1=%226%22 x2=%2212%22 y2=%226%22 stroke=%22%23089981%22 stroke-width=%222%22/><line x1=%2212%22 y1=%226%22 x2=%2224%22 y2=%226%22 stroke=%22%23f23645%22 stroke-width=%222%22/></svg>'}); _chgL2 = true; }")
     _sw.append("      if (!_hasL2('1mK线')) { _ld2.push({name: '1mK线', icon: 'image://data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2212%22><line x1=%220%22 y1=%226%22 x2=%2224%22 y2=%226%22 stroke=%22%231a9e54%22 stroke-width=%222%22/></svg>'}); _chgL2 = true; }")
     _sw.append("      if (!window._LEG_ALL) window._LEG_ALL = _ld2.slice();")
-    _sw.append("      var _lt = isHAMA ? window._LEG_ALL.filter(function(d){ var n = (typeof d==='string' ? d : d.name); return ['1mK线','1m曲线','QQE','HAMA','HAMA3','SSL'].indexOf(n) >= 0; }) : window._LEG_ALL;")
+    _sw.append("      var _lt = isHAMA ? window._LEG_ALL.filter(function(d){ var n = (typeof d==='string' ? d : d.name); return ['1mK线','1m曲线','QQE','HAMA','HAMA3','SSL','止盈回补','转身份全补','早亏止损','早亏回补','补仓','试探10%','留一手大柱','贴边过滤','横盘段','价格区间','箱子中线','禁开区'].indexOf(n) >= 0; }) : window._LEG_ALL;")
     _sw.append("      if (_lt.length !== _ld2.length || _chgL2) ch.setOption({legend: {data: _lt}});")
     _sw.append("    }")
     _sw.append("  } catch(e) {}")
