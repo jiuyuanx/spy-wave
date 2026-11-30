@@ -272,7 +272,14 @@ def overlay_trade(trade, closes, atr, next_trig, roi_fn,
                         still.append((k, f))
                 pending = still
                 if not pending:
-                    stage = 2
+                    # 中线通道仍武装时不许收摊 (2026-11-30 user 令): 资格门没过
+                    # pending 为空, 但中线根还没到/还没走满时必须留在 stage 1
+                    # 继续等, 否则中线回补永远等不到 (原实现下一根就 stage=2)。
+                    _mid_armed = (mx_m is not None and mid_gi is not None
+                                  and red_i < (gate_cut if gate_cut is not None else 60)
+                                  and led.unfilled("GB") > 1e-12)
+                    if not _mid_armed:
+                        stage = 2
         else:  # stage == 2
             if gbv < line:
                 stage = 0
@@ -536,7 +543,14 @@ def overlay_trade_both(trade, closes, atr, next_trig, roi_fn,
                                     still.append((k, f))
                             g_pending = still
                             if not g_pending:
-                                g_stage = 2
+                                # 中线通道仍武装时不许收摊 (2026-11-30 user 令,
+                                # 同 overlay_trade 修正): 资格门没过 pending 为空
+                                # 也要留在 g_stage 1 等中线根, 不许提前撒手。
+                                _mid_armed = (gb_mx_m is not None and gb_mid_gi is not None
+                                              and g_red_i < (gb_gate_cut if gb_gate_cut is not None else 60)
+                                              and led.unfilled("GB") > 1e-12)
+                                if not _mid_armed:
+                                    g_stage = 2
                 elif g_stage == 2:
                     if gbv < line:
                         g_stage = 0
