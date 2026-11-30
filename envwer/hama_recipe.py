@@ -537,9 +537,9 @@ def _sim_engine(c, blue=True):
         FAIL_CONF = os.environ.get("FAIL_CONF") == "1"  # 试 (user 2026-11-24 23:58): 失败触发只登记、等一根确认 — 次根有利波涨回 失败线x(1+FAIL_G) 以上才活, 否则 exit
         FAIL_G = float(os.environ.get("FAIL_G", "0"))  # 确认恢复门槛: 次根 hist*dir 须 > FAIL_R x 开仓根|hist| x (1+FAIL_G)
         NWG_T = float(os.environ.get("NWG_T", "0"))  # 试 (user 2026-11-25 00:06): 波浪管理「新波反向」反向柱 |hist| >= NWG_T 时绕过 WM 同波门直接平 — 逆势翻仓单 (D/DF/同根翻) 的来源波与持仓反向、波账内永远同波, FLIP 构造上永不触发 (2026-07-28 案: 逆势 call 对面红波 -9.40 全程被同波门挡住); 0=关 (定版行为)。CTR_BRK3 已证同波干预方向不对, 本开关不再测
-        BK_K = float(os.environ.get("BK_K", "0"))        # 大K等反弹 (试, 默认关; user 2026-11-27): 持仓中出现逆向大K (实体 >= K x ATR(1m), 盘中价止损之后、收盘类出场之前判, 最高优先) -> 进入等待: 等价格从大K收盘价往有利方向弹回大K实体的 BK_R 倍即平 (BKWR), 最多等 BK_W 根收盘判定、到期未达即平 (BKWX); 等待期以 BKHOLD 压住全部收盘类出场 (盘中 SL 不动)。0=关
-        BK_R = float(os.environ.get("BK_R", "0.5"))      # 等反弹: 需弹回的实体比例
-        BK_W = int(os.environ.get("BK_W", "5"))          # 等反弹: 最多等几根 (含大K后第 BK_W 根收盘判定)
+        BK_K = float(os.environ.get("BK_K", "2.5"))      # 大K等反弹 (定版默认开; user 2026-11-27 上线, 2026-11-29 定版打包): 持仓中出现逆向大K (实体 >= K x ATR(1m), 盘中价止损之后、收盘类出场之前判, 最高优先) -> 进入等待: 等价格从大K收盘价往有利方向弹回大K实体的 BK_R 倍即平 (BKWR), 最多等 BK_W 根收盘判定、到期未达即平 (BKWX); 等待期以 BKHOLD 压住全部收盘类出场 (盘中 SL 不动)。0=关
+        BK_R = float(os.environ.get("BK_R", "0.7"))      # 等反弹: 需弹回的实体比例 (定版打包: 五成 -> 七成)
+        BK_W = int(os.environ.get("BK_W", "8"))          # 等反弹: 最多等几根 (定版打包: 5 -> 8 根)
         BK_TPK = float(os.environ.get("BK_TPK", "0"))    # 大K止盈 (试, 默认关): 持仓中出现顺向大K (实体 >= K x ATR) -> 记时, BK_TP_M 根后平仓 (BKTP); 0=关
         BK_TP_M = int(os.environ.get("BK_TP_M", "3"))    # 大K止盈: 大K后第几根收盘判定平仓
         BK_NFK = float(os.environ.get("BK_NFK", "0"))    # 大K不跟随 (试, 默认关): 任意大K (实体 >= K x ATR, 双向) 出现后 BK_NF_W 根内 (含当根) 挡跟随类开仓; 0=关
@@ -550,6 +550,8 @@ def _sim_engine(c, blue=True):
         BK_W2 = int(os.environ.get("BK_W2", "0"))        # 分档: 第二档最多等几根 (0=同 BK_W)
         BK_R2 = float(os.environ.get("BK_R2", "-1"))     # 分档: 第二档弹回比例 (-1=同 BK_R)
         BK_K3 = float(os.environ.get("BK_K3", "0"))      # 等反弹第三档: m >= BK_K3 改用 BK_W3/BK_R3; 0=关
+        BK_MINB = float(os.environ.get("BK_MINB", "2.0"))  # 等反弹早盘实体下限 (定版打包, user 2026-11-29): 触发根距当日首根 < BK_MINB_T 根 (早盘) 时实体还须 >= BK_MINB 点; 0=关
+        BK_MINB_T = int(os.environ.get("BK_MINB_T", "90"))  # 早盘界 (根数; 90 = 11:00 前); 9999 = 全天
         BK_W3 = int(os.environ.get("BK_W3", "0"))        # 分档: 第三档最多等几根 (0=同 BK_W)
         BK_R3 = float(os.environ.get("BK_R3", "-1"))     # 分档: 第三档弹回比例 (-1=同 BK_R)
         BK_LOG = os.environ.get("BK_LOG", "")            # 试: 等反弹每次触发把倍数 m 逐行追加到该文件 (数各档人群用)
@@ -1506,7 +1508,9 @@ def _sim_engine(c, blue=True):
                                     rsn = "BKHOLD"  # 继续等
                             elif BK_K > 0 and (gi - i0) >= 10 and atr_bk[gi] > 0 and (
                                     ((C[gi] - O[gi]) * dr < 0 and (H[gi] - L[gi]) >= BK_K * atr_bk[gi]) if BK_RANGE > 0
-                                    else (C[gi] - O[gi]) * dr <= -BK_K * atr_bk[gi]):
+                                    else (C[gi] - O[gi]) * dr <= -BK_K * atr_bk[gi]) and (
+                                    BK_MINB <= 0 or (gi - i0) >= BK_MINB_T
+                                    or ((H[gi] - L[gi]) if BK_RANGE > 0 else abs(C[gi] - O[gi])) >= BK_MINB):
                                 _bb = (H[gi] - L[gi]) if BK_RANGE > 0 else abs(C[gi] - O[gi])
                                 _m = _bb / atr_bk[gi]
                                 _bw, _br = BK_W, BK_R
