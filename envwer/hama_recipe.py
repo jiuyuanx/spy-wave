@@ -892,9 +892,11 @@ def _sim_engine(c, blue=True):
 
         def roi(dirn, ep, xp):
             # 真 0DTE 口径 (user 2026-11-22 定): 线性 30/点 (delta 0.5 / 权利金 ~1.67), gamma 系数 2.4 (Γ≈0.08)
-            d = xp - ep
-            r = 30.0 * d + 2.4 * d * d if dirn == 1 else -30.0 * d + 2.4 * d * d
-            return max(r, -100.0)
+            # 2026-12-01 user 令钳顶点: 逆向位移钳到 -6.25 点 (读数 -93.75 封顶), 过顶点不许回弯。
+            dd = dirn * (xp - ep)
+            if dd < 0.0:
+                dd = max(dd, -30.0 / (2 * 2.4))
+            return max(30.0 * dd + 2.4 * dd * dd, -100.0)
 
         day_idx = {d: np.where(DSTR == d)[0] for d in DAYS}
         out = {"days": {}}
@@ -2649,7 +2651,7 @@ _RENDER_JS = """
   // (统一公式 9.88Δ + 0.311Δ², -100 口径), 盈利峰值/亏损峰值 = 开仓以来最高/最低浮盈;
   // 出场根用实际平仓价收尾。回吐比例 = (峰值-当前)/峰值, 峰值<=0 不定义;
   // 回弹比例 = (当前-亏损峰值)/|亏损峰值|, 亏损峰值>=0 不定义。只作显示。
-  function roiJ(dir, ep, xp) { var d = xp - ep; var r = dir === 1 ? 9.88 * d + 0.311 * d * d : -9.88 * d + 0.311 * d * d; return Math.max(r, -100.0); }
+  function roiJ(dir, ep, xp) { var dd = dir * (xp - ep); if (dd < 0) dd = Math.max(dd, -9.88 / (2 * 0.311)); var r = 9.88 * dd + 0.311 * dd * dd; return Math.max(r, -100.0); }
   var pkArr = new Array(n).fill(null), curArr = new Array(n).fill(null), trArr = new Array(n).fill(null), gbRaw = new Array(n).fill(null), rbRaw = new Array(n).fill(null);
   dd.trades.forEach(function(t){
     var pk = -1e9, tr = 1e9;

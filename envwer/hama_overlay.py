@@ -41,18 +41,24 @@ import numpy as np
 
 # ---------- 基础公式 ----------
 def roi_trigger(dirn, ep, xp):
-    """图页触发口径 (L10 统一公式): 只判红绿点, 不算钱。"""
-    d = xp - ep
-    r = 9.88 * d + 0.311 * d * d if dirn == 1 else -9.88 * d + 0.311 * d * d
-    return max(r, -100.0)
+    """图页触发口径 (L10 统一公式): 只判红绿点, 不算钱。
+    2026-12-01 user 令钳顶点: 逆向位移最多算到抛物线顶点 (-15.88 点,
+    读数 -78.46 封顶), 过顶点不许回弯——防尖刺日假反弹/假盈利。"""
+    dd = dirn * (xp - ep)
+    if dd < 0.0:
+        dd = max(dd, -9.88 / (2 * 0.311))
+    return max(9.88 * dd + 0.311 * dd * dd, -100.0)
 
 
 def make_gamma_roi(lin=30.0, quad=2.4):
-    """结算口径工厂: r = dir*lin*Δ + quad*Δ², 下限 -100 (Hama 定版 30/2.4)。"""
+    """结算口径工厂: r = dir*lin*Δ + quad*Δ², 下限 -100 (Hama 定版 30/2.4)。
+    2026-12-01 user 令钳顶点: 逆向位移钳到 -lin/(2*quad) (30/2.4 时 -6.25 点,
+    读数 -93.75 封顶), 与 roi_trigger 同步。"""
     def roi(dirn, ep, xp):
-        d = xp - ep
-        r = lin * d + quad * d * d if dirn == 1 else -lin * d + quad * d * d
-        return max(r, -100.0)
+        dd = dirn * (xp - ep)
+        if dd < 0.0:
+            dd = max(dd, -lin / (2.0 * quad))
+        return max(lin * dd + quad * dd * dd, -100.0)
     return roi
 
 
