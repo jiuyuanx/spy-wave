@@ -1,1 +1,1 @@
-{"day": "2026-12-03", "equity": 5904.39, "realized": 0, "unrealized": 0, "api_pos": "空仓", "orders": []}
+{"day": "2026-12-03", "equity": 5890.36, "realized": 0.0, "unrealized": -14.0, "api_pos": "put 1张@735", "orders": [{"o_t": "09:39", "c_t": null, "dir": "put", "op": "ST开盘开P", "qty": 1.0, "symbol": "SPY261204P00735000", "o_avg": 3.56, "c_avg": null, "pnl": -14.0, "ret": -0.03933, "est_pnl": 0.0, "est_ret": 0.0}]}
