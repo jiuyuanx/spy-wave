@@ -15,15 +15,15 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin
 #chart{width:100%;height:700px}
 .leg{font-size:12px;color:#555}
 </style></head><body>
-<!--STRAT_SWITCH_V2-->
+<!--STRAT_SWITCH_V3-->
 <style>
-#strat-switch{position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;gap:8px;justify-content:center;align-items:center;padding:8px 6px;background:#18181c;border-bottom:1px solid #3a3a40;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;box-sizing:border-box}
+#strat-switch{position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px 6px;background:#18181c;border-bottom:1px solid #3a3a40;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;box-sizing:border-box}
 #strat-switch a{display:inline-block;text-decoration:none;font-size:14px;line-height:1.2;padding:8px 14px;border-radius:999px;border:1px solid #9aa0a6;color:#f0f0f2;background:#26262b;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 #strat-switch a.on{background:#f5c542;border-color:#f5c542;color:#141414;font-weight:700}
-body{padding-top:54px!important}
+body{padding-top:100px!important}
 </style>
-<div id="strat-switch"><a class="" href="https://jiuyuanx.github.io/spy-wave/hama_trend.html">hama顺势</a><a class="" href="https://jiuyuanx.github.io/spy-wave/hama_band.html">hama带子</a><a class="" href="https://jiuyuanx.github.io/spy-wave/hama_full.html">hama逆势</a><a class="on" href="https://jiuyuanx.github.io/spy-wave/stvx.html">ST VX</a></div>
-<!--/STRAT_SWITCH_V2-->
+<div id="strat-switch"><a class="" href="https://jiuyuanx.github.io/spy-wave/overview.html">总览</a><a class="" href="https://jiuyuanx.github.io/spy-wave/hama_trend.html">hama顺势</a><a class="" href="https://jiuyuanx.github.io/spy-wave/hama_band.html">hama带子</a><a class="" href="https://jiuyuanx.github.io/spy-wave/hama_full.html">hama逆势</a><a class="on" href="https://jiuyuanx.github.io/spy-wave/stvx.html">ST VX</a></div>
+<!--/STRAT_SWITCH_V3-->
 
 <div style="margin-bottom:10px"><div style="font-size:13px;margin-bottom:4px">复利模拟汇总 (每日预算两成, 每单下注池子的 0.625, $100k 起跨日连续, 2026全年 231 个交易日; 单笔按 ST VX 30 分钟切段公式缩放杠杆结算, 单笔倍数下限 ×0; 日期按钮 = L20 日收益: 括号外 = 不带加仓, 括号内 = 带加仓)<br>
 <span class="leg">加仓: 统一波动加——顺向每 0.25 点加 0.75 个仓位、逆向每 0.25 点加 0.5 个仓位, 都从上次成交价数步 · 换约 = 逐仓口径 (实盘同款): 每个仓从自己进场点顺向走满 3 点才换约, 只换到期仓、没到期的不动, 换完从新进场点重新数 3 点 · 箭头旁数字 = 累计投入占当天总资金的倍数 (每笔硬顶 ×0.30) · 第一笔占当天池子 0.625 · 每根最多加 1 个 · 总仓位封顶 10 个 · 整单投入 ≤ 当日开盘权益 ×0.30 · 不限时 · 1 分钟收盘数台阶。本版 = 候选全栈: 无上午门控; 回吐 = 峰值 ×1.30 武装 (12:00 起开的单 ×1.125 武装)、第 9 根起查、回落到峰值的 ×0.85 全卖; 小单武装线 = 峰值 ×1.20 即武装、回吐三成即出 (峰值过 ×1.30 回主档)、任一方向走满 1.0 ATR 补回 ×0.75; 低ER深回吐 = 午盘 (11:30-13:00) ER 低于 0.30 时, 下午开的单峰值 ×1.10 武装、回落到峰值的 ×0.25 全卖 (卖后照常回补); 滞后箱边武装 = 价格摸到滞后箱边 (半个 ATR 内) 且峰值 ≥ ×1.175 时回吐提前武装; 贴边不补 = 午盘 (12:00-15:00) 回补时, 成交价离当日箱子不利边 (put 下缘/call 上缘) 向内 1.3 倍 ATR 内、或越线 1.0 倍 ATR 内, 顺延不补 (带宽 ATR = max(1 分钟动态 ATR, 0.7×进场 ATR)) (天蓝线 = 滞后 30 分钟的箱子上下缘, 缘边蓝色条 = 半个 ATR 的武装区; 旧箱子图已隐藏, 贴边不补机制照常); 跳空等待保留。表中橙字 = 带加仓的期末倍数 (括号内第二个数 = 对同列不带加仓的倍数)。轨道 = 3m Supertrend 压带 (标准画法, 按 3 分钟根展开到 1m 轴)。</span></div>
