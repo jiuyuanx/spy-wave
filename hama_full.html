@@ -362,7 +362,7 @@ function render() {
     const isRev = t.src === 'REV' || t.src === 'REVF';
     const isCtr = !!t.ctr0;
     marks.push({coord: [t.trig, close[t.trig]], symbol: 'circle', symbolSize: 17,
-      itemStyle: {color: t.dir === 1 ? '#16a34a' : '#dc2626', borderColor: t.stx ? '#4ade80' : (isCtr ? '#3b82f6' : (isRev ? '#111' : '#fff')), borderWidth: (t.stx || isCtr || isRev) ? 2.6 : 1.2},
+      itemStyle: {color: t.dir === 1 ? '#16a34a' : '#dc2626', borderColor: t.shid ? '#000' : (t.src === 'T' ? '#000' : (t.stx ? '#4ade80' : (isCtr ? '#3b82f6' : (isRev ? '#111' : '#fff')))), borderWidth: (t.shid || t.src === 'T') ? 2.8 : ((t.stx || isCtr || isRev) ? 2.6 : 1.2)},
       label: {show: true, formatter: t.dir === 1 ? 'C' : 'P', color: '#fff', fontSize: 10, fontWeight: 700}});
     if (!entryBars.has(t.xs)) xmarks.push({coord: [t.xs, close[t.xs]], symbol: 'circle', symbolSize: 14,
       itemStyle: {color: '#6b7280', borderColor: '#fff', borderWidth: 1.2},
@@ -373,7 +373,7 @@ function render() {
     const isRevQ = t.src === 'REV' || t.src === 'REVF';
     const isCtrQ = !!t.ctr0;
     qmarks.push({coord: [t.trig, dd.hist[t.trig]], symbol: 'circle', symbolSize: 15,
-      itemStyle: {color: t.dir === 1 ? '#16a34a' : '#dc2626', borderColor: t.stx ? '#4ade80' : (isCtrQ ? '#3b82f6' : (isRevQ ? '#111' : '#fff')), borderWidth: (t.stx || isCtrQ || isRevQ) ? 2.4 : 1.2},
+      itemStyle: {color: t.dir === 1 ? '#16a34a' : '#dc2626', borderColor: t.shid ? '#000' : (t.src === 'T' ? '#000' : (t.stx ? '#4ade80' : (isCtrQ ? '#3b82f6' : (isRevQ ? '#111' : '#fff')))), borderWidth: (t.shid || t.src === 'T') ? 2.6 : ((t.stx || isCtrQ || isRevQ) ? 2.4 : 1.2)},
       label: {show: true, formatter: t.dir === 1 ? 'C' : 'P', color: '#fff', fontSize: 9, fontWeight: 700}});
     if (!entryBars.has(t.xs)) qxmarks.push({coord: [t.xs, dd.hist[t.xs]], symbol: 'circle', symbolSize: 12,
       itemStyle: {color: '#6b7280', borderColor: '#fff', borderWidth: 1.2},
@@ -503,10 +503,10 @@ function render() {
       else if (e.ty === 'ER' || e.ty === 'ECR') { elReMarks.push(e.i); (elEv[e.i] = elEv[e.i] || []).push(e.txt); }
     });
   });
-  const RSN_CN = {DECAY: '衰减出场', DECAYF: '衰减加速出场', D4: '连减4根出场', GREY: 'QQE转灰', FLIP: '新波反向', HB: '回补门槛平仓', BG: '背景破', SL: '止损', EOD: '日终平仓', CTRX: '逆势衰减出场', STX: 'ST延迟翻仓平仓', STOUT: 'ST翻转出场', BANDX: '穿带平仓'};
+  const RSN_CN = {DECAY: '衰减出场', DECAYF: '衰减加速出场', D4: '连减4根出场', GREY: 'QQE转灰', FLIP: '新波反向', HB: '回补门槛平仓', BG: '背景破', SL: '止损', EOD: '日终平仓', CTRX: '逆势衰减出场', STX: 'ST延迟翻仓平仓', STOUT: 'ST翻转出场', BANDX: '穿带平仓', SZX: '小波过零出场', TOW: '做T·被顺势开仓平', TFLIP: '做T·反手平', TEOD: '做T·日终平', TTP: '做T·到边止盈', TSTOP: '做T·止损'};
   const ev = {};
   dd.trades.forEach(t => {
-    const srcTxt = t.ctr0 ? ('逆势·' + (t.csub === 'F' ? '标准跟随' : (t.csub === 'DF' ? '衰减加速' : '衰减翻仓确认'))) : (t.src === 'REV' ? '衰减trigger·等确认' : (t.src === 'REVF' ? '衰减trigger·加速' : '顺势凑齐'));
+    const srcTxt = t.src === 'T' ? '做T·边缘反手' : (t.ctr0 ? ('逆势·' + (t.csub === 'F' ? '标准跟随' : (t.csub === 'DF' ? '衰减加速' : '衰减翻仓确认'))) : (t.src === 'REV' ? '衰减trigger·等确认' : (t.src === 'REVF' ? '衰减trigger·加速' : '顺势凑齐')));
     (ev[t.trig] = ev[t.trig] || []).push('开' + (t.dir === 1 ? ' Call' : ' Put') + ' · ' + srcTxt);
     const rrf = (t.rf !== undefined && t.rf !== null) ? t.rf : t.r;
     (ev[t.xs] = ev[t.xs] || []).push('平仓 · ' + (RSN_CN[t.rsn] || t.rsn) + ' · 本笔全栈 ' + (rrf >= 0 ? '+' : '') + rrf.toFixed(2) + '%（基线 ' + (t.r >= 0 ? '+' : '') + t.r.toFixed(2) + '%）' + (t.conv ? ' · 中途转顺势单' : ''));
