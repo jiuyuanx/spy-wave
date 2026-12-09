@@ -1,1 +1,1 @@
-{"day": "2026-12-09", "equity": 4784.47, "realized": 0, "unrealized": 0, "api_pos": "空仓", "orders": []}
+{"day": "2026-12-09", "equity": 4783.44, "realized": 0.0, "unrealized": 0.0, "api_pos": "put 1张@725", "orders": [{"o_t": "11:19", "c_t": null, "dir": "put", "op": "实盘PUT", "qty": 1.0, "symbol": "SPY261209P00725000", "o_avg": 2.56, "c_avg": null, "pnl": 0.0, "ret": 0.0, "est_pnl": 0.0, "est_ret": 0.0}]}
