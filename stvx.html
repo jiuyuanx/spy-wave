@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ST VX 最佳栈（无上午门控 · 回退上限1.0 · 五钱包真分开 (首笔0.35 · 顺向0.20 · 逆向0.25 · 贴带0.10 · 回撤0.10) · 逆向腿极值锚 (步距0.25倍进场ATR · 平买0.75份) · 顺向逆向废攒步 · 回撤加仓 (滚动30分钟极值 · 步距0.75倍进场ATR · 每步0.5份) · 逐仓3点换约 · 贴带区0.35ATR进区加满 · 回吐波动回补补×0.75 · 贴带加成回补 (0.8ATR内补满) · 午后武装×1.125 · 贴边不补 · 贴边不止盈0.5ATR · 借入充池5% · 低ER深回吐 · 滞后箱边武装） · 2026全年 · 含镜像谷底回补 1.9 + 止盈锁 1.2 · 含谷底武装 30% + 止盈后只许逆向补 · 数据至 2026-12-09 15:58（12-09 盘中未完日）</title>
+<title>ST VX 最佳栈（无上午门控 · 回退上限1.0 · 五钱包真分开 (首笔0.35 · 顺向0.20 · 逆向0.25 · 贴带0.10 · 回撤0.10) · 逆向腿极值锚 (步距0.25倍进场ATR · 平买0.75份) · 顺向逆向废攒步 · 回撤加仓 (滚动30分钟极值 · 步距0.75倍进场ATR · 每步0.5份) · 逐仓3点换约 · 贴带区0.35ATR进区加满 · 回吐波动回补补×0.75 · 贴带加成回补 (0.8ATR内补满) · 午后武装×1.125 · 贴边不补 · 贴边不止盈0.5ATR · 借入充池5% · 低ER深回吐 · 滞后箱边武装） · 2026全年 · 含镜像谷底回补 1.9 + 止盈锁 1.2 · 含谷底武装 30% + 止盈后只许逆向补</title>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
 <style>
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:10px;color:#111}
@@ -109,10 +109,10 @@ function render() {
        lineStyle: {width: 1.2, color: '#dc2626'}, color: '#dc2626'},
       {name: '压带下', type: 'line', data: dd.fl, symbol: 'none', connectNulls: true, z: 2,
        lineStyle: {width: 1.2, color: '#16a34a'}, color: '#16a34a'},
-      scat('顺向加仓', by('阶'), {symbol: 'triangle', symbolRotate: 180, symbolSize: 11, itemStyle: {color: '#9333ea', borderColor: '#fff', borderWidth: 1}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#7e22ce', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(3) : ''}}),
-      scat('逆向加仓', by('波'), {symbol: 'path://M-9,0 L-4.5,-7.8 L4.5,-7.8 L9,0 L4.5,7.8 L-4.5,7.8 Z', symbolSize: 13, itemStyle: {color: '#9333ea', borderColor: '#fff', borderWidth: 1}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#7e22ce', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(3) : ''}}),
-      scat('回撤加仓', by('撤'), {symbol: 'path://M0,-9 L2.65,-3.63 L8.56,-2.78 L4.29,1.39 L5.3,7.28 L0,4.5 L-5.3,7.28 L-4.29,1.39 L-8.56,-2.78 L-2.65,-3.63 Z', symbolSize: 16, itemStyle: {color: '#7c3aed', borderColor: '#fff', borderWidth: 1.2}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#6d28d9', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(3) : ''}}),
-      scat('贴带加仓', by('带'), {symbol: 'triangle', symbolRotate: 180, symbolSize: 15, itemStyle: {color: '#e879f9', borderColor: '#a21caf', borderWidth: 1.5}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#c026d3', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(3) : ''}}),
+      scat('顺向加仓', by('阶'), {symbol: 'triangle', symbolRotate: 180, symbolSize: 11, itemStyle: {color: '#9333ea', borderColor: '#fff', borderWidth: 1}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#7e22ce', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(1) : ''}}),
+      scat('逆向加仓', by('波'), {symbol: 'path://M-9,0 L-4.5,-7.8 L4.5,-7.8 L9,0 L4.5,7.8 L-4.5,7.8 Z', symbolSize: 13, itemStyle: {color: '#9333ea', borderColor: '#fff', borderWidth: 1}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#7e22ce', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(1) : ''}}),
+      scat('回撤加仓', by('撤'), {symbol: 'path://M0,-9 L2.65,-3.63 L8.56,-2.78 L4.29,1.39 L5.3,7.28 L0,4.5 L-5.3,7.28 L-4.29,1.39 L-8.56,-2.78 L-2.65,-3.63 Z', symbolSize: 16, itemStyle: {color: '#7c3aed', borderColor: '#fff', borderWidth: 1.2}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#6d28d9', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(1) : ''}}),
+      scat('贴带加仓', by('带'), {symbol: 'triangle', symbolRotate: 180, symbolSize: 15, itemStyle: {color: '#e879f9', borderColor: '#a21caf', borderWidth: 1.5}, label: {show: true, position: 'right', fontSize: 9, fontWeight: 700, color: '#c026d3', formatter: p => p.data.u != null ? '×' + (p.data.u / 100).toFixed(1) : ''}}),
       scat('逐仓换约', by('刷'), {symbol: 'diamond', symbolSize: 10, itemStyle: {color: '#f97316', borderColor: '#fff', borderWidth: 1}}),
       scat('回吐止盈', by('盈'), {symbolSize: 9, itemStyle: {color: '#dc2626', borderColor: '#fff', borderWidth: 1.2}}),
       scat('贴边不止盈', by('忍'), {symbol: 'triangle', symbolSize: 12, itemStyle: {color: '#0891b2', borderColor: '#fff', borderWidth: 1.2}}),
