@@ -138,10 +138,6 @@ body{padding-top:76px!important}
 </script>
 <!--/FAMILY_STATE_V1-->
 
-
-
-
-
 <div class="head">
   <h1>SPY 3分钟 · 上午慢版 EMA20 + 下午定版（av2）— 2026 全年研究页（混合版）</h1>
   <div><span class="ret">×24488.26</span> <span style="font-size:13.5px;color:#5b606b">2026 复利倍数（日预算 p=0.25、f=0.4，每年初 $100k） · 1894 串 · 胜率 28.2% · 逐串合计（按总投入额） -2,717.8 pp · 总盈亏 $2,448,726,455</span></div>
@@ -406,7 +402,7 @@ const BYDATE = {};
 DAYS.forEach(d => BYDATE[d.date] = d);
 const GREEN = '#26A69A', RED = '#EF5350';
 const HG = '#16a34a', HR = '#dc2626';
-const DG = '#14532d', DR = '#7f1d1d';  // slow EMA20 (morning) deep green/red
+const DG = '#1d6f3e', DR = '#a92828';  // slow EMA20 (morning) deep green/red (brightened 2026-12-20, was #14532d / #7f1d1d)
 const QB = '#00BFFF', QR = '#FF1493', QG = '#A6A6A6', QPB = '#8FE8FF', QPR = '#FFB3C8';
 const chart = echarts.init(document.getElementById('chart'));
 let curDate = null;
@@ -514,8 +510,8 @@ function showDay(date) {
   // A-v2: both versions drawn all day, main/secondary by slot (user
   // 2026-12-19 19:25). Morning (3m row time < 12:00): slow EMA20 (row idx
   // 14/15/16, deep colours) is the main line (value line + cloud); fast
-  // EMA9 (idx 7/8/9, bright) is a thin dashed value line, no cloud.
-  // Afternoon: fast is main, slow is the dashed secondary.
+  // EMA9 (idx 7/8/9, bright) is a thin solid value line, no cloud.
+  // Afternoon: fast is main, slow is the solid secondary.
   const fLo1 = expv(7), fVal1 = expv(8), fG1 = expv(9).map(v => !!v);
   const sLo1 = expv(14), sVal1 = expv(15), sG1 = expv(16).map(v => !!v);
   const slow1 = new Array(N);
@@ -533,7 +529,7 @@ function showDay(date) {
   const avSlowDn = splitSeries(avVal1, avG1.map((g, i) => slow1[i] && !g))[0];
   const avFastUp = splitSeries(avVal1, avG1.map((g, i) => !slow1[i] && g))[0];
   const avFastDn = splitSeries(avVal1, avG1.map((g, i) => !slow1[i] && !g))[0];
-  // secondary dashed value lines: fast during the morning slot, slow
+  // secondary solid value lines: fast during the morning slot, slow
   // during the afternoon slot (the non-governing version of each slot)
   const secFastUp = splitSeries(fVal1, fG1.map((g, i) => slow1[i] && g))[0];
   const secFastDn = splitSeries(fVal1, fG1.map((g, i) => slow1[i] && !g))[0];
@@ -669,7 +665,7 @@ function showDay(date) {
           for (let i = run.s; i <= e; i++) pts.push(api.coord([i, avVal1[i]]));
           for (let i = e; i >= run.s; i--) pts.push(api.coord([i, avLo1[i]]));
           const fill = run.slow
-            ? (run.g ? 'rgba(20,83,45,0.30)' : 'rgba(127,29,29,0.30)')
+            ? (run.g ? 'rgba(29,111,62,0.30)' : 'rgba(169,40,40,0.30)')
             : (run.g ? 'rgba(38,166,154,0.30)' : 'rgba(239,83,80,0.30)');
           return {type: 'polygon', shape: {points: pts}, style: {fill}};
         }},
@@ -686,13 +682,13 @@ function showDay(date) {
       {name: 'A-v2快版主线空（EMA9）', type: 'line', xAxisIndex: 0, yAxisIndex: 0, data: avFastDn, symbol: 'none',
         lineStyle: {color: HR, width: 2.6}, itemStyle: {color: HR}, connectNulls: false, z: 4},
       {name: 'A-v2快版副线多（EMA9）', type: 'line', xAxisIndex: 0, yAxisIndex: 0, data: secFastUp, symbol: 'none',
-        lineStyle: {color: HG, width: 1, type: 'dashed'}, itemStyle: {color: HG}, connectNulls: false, z: 3},
+        lineStyle: {color: HG, width: 1}, itemStyle: {color: HG}, connectNulls: false, z: 3},
       {name: 'A-v2快版副线空（EMA9）', type: 'line', xAxisIndex: 0, yAxisIndex: 0, data: secFastDn, symbol: 'none',
-        lineStyle: {color: HR, width: 1, type: 'dashed'}, itemStyle: {color: HR}, connectNulls: false, z: 3},
+        lineStyle: {color: HR, width: 1}, itemStyle: {color: HR}, connectNulls: false, z: 3},
       {name: 'A-v2慢版副线多（EMA20）', type: 'line', xAxisIndex: 0, yAxisIndex: 0, data: secSlowUp, symbol: 'none',
-        lineStyle: {color: DG, width: 1, type: 'dashed'}, itemStyle: {color: DG}, connectNulls: false, z: 3},
+        lineStyle: {color: DG, width: 1}, itemStyle: {color: DG}, connectNulls: false, z: 3},
       {name: 'A-v2慢版副线空（EMA20）', type: 'line', xAxisIndex: 0, yAxisIndex: 0, data: secSlowDn, symbol: 'none',
-        lineStyle: {color: DR, width: 1, type: 'dashed'}, itemStyle: {color: DR}, connectNulls: false, z: 3},
+        lineStyle: {color: DR, width: 1}, itemStyle: {color: DR}, connectNulls: false, z: 3},
       {name: 'ST翻转', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, data: flipPts,
         symbol: 'circle', symbolSize: 5, z: 10,
         label: {show: true, formatter: p => p.name, color: '#fff', fontWeight: 700,
