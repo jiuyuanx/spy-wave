@@ -443,14 +443,17 @@ function bgColor(rr) {
 const REASON = {av2_flip: 'A-v2 翻色', eod: '收盘强平', refresh: '刷新重开'};
 const LTYPE = {first: '首笔', add: '加仓', roll: '刷新滚存'};
 function fmtUSD(x) { return '$' + Math.round(x).toLocaleString('en-US'); }
+// 显示口径 (user 2026-12-20 23:17 定): 页面时刻一律收盘时刻。逐笔表存的是 3m bar 名,
+// 显示时 +3 分钟 = 该根收盘时刻 (与图上标记点 evX 同点); 载荷值与内部比较不动。
+function hm3(s) { const p = s.split(':'); const t = (+p[0]) * 60 + (+p[1]) + 3; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
 function tradeTable(day) {
   let html = '<table><tr><th>方向</th><th>进场</th><th>进场价</th><th>出场</th><th>出场价</th><th>总投入</th><th>收益率</th><th>出场原因</th></tr>';
   if (!day.trades.length) html += '<tr><td colspan="8" style="text-align:left;color:#787b86">当日无交易</td></tr>';
   day.trades.forEach(t => {
     if (t.skipped) {
       html += '<tr style="color:#a8abb5"><td>' + t.kind.toUpperCase() + '</td>' +
-        '<td>' + t.etime + '</td><td>' + t.epx.toFixed(2) + '</td>' +
-        '<td>' + t.xtime + '</td><td>' + t.xpx.toFixed(2) + '</td>' +
+        '<td>' + hm3(t.etime) + '</td><td>' + t.epx.toFixed(2) + '</td>' +
+        '<td>' + hm3(t.xtime) + '</td><td>' + t.xpx.toFixed(2) + '</td>' +
         '<td colspan="3" style="text-align:left">未执行（池空跳过）</td></tr>';
       return;
     }
@@ -459,8 +462,8 @@ function tradeTable(day) {
     const rc = t.roi >= 0 ? HG : HR;
     const kc = t.kind === 'call' ? HG : HR;
     html += '<tr><td style="color:' + kc + ';font-weight:700">' + t.kind.toUpperCase() + '</td>' +
-      '<td>' + t.etime + '</td><td>' + t.epx.toFixed(2) + '</td>' +
-      '<td>' + t.xtime + '</td><td>' + t.xpx.toFixed(2) + '</td>' +
+      '<td>' + hm3(t.etime) + '</td><td>' + t.epx.toFixed(2) + '</td>' +
+      '<td>' + hm3(t.xtime) + '</td><td>' + t.xpx.toFixed(2) + '</td>' +
       '<td>' + fmtUSD(t.committed) + '</td>' +
       '<td style="color:' + rc + ';font-weight:700">' + (t.roi >= 0 ? '+' : '') + t.roi.toFixed(2) + '%</td>' +
       '<td>' + rr + (t.borrow_n > 0 ? '<br><span style="color:#b45309;font-weight:700">借入 ' + t.borrow_n + ' 笔 · ' + fmtUSD(t.borrow_usd) + '</span>' : '') + '</td></tr>';
@@ -468,8 +471,8 @@ function tradeTable(day) {
       t.lots.forEach(leg => {
         const lrc = leg.roi >= 0 ? HG : HR;
         html += '<tr class="lot"><td style="padding-left:20px">' + LTYPE[leg.otype] + '</td>' +
-          '<td>' + leg.etime + '</td><td>' + leg.epx.toFixed(2) + '</td>' +
-          '<td>' + leg.xtime + '</td><td>' + leg.xpx.toFixed(2) + '</td>' +
+          '<td>' + hm3(leg.etime) + '</td><td>' + leg.epx.toFixed(2) + '</td>' +
+          '<td>' + hm3(leg.xtime) + '</td><td>' + leg.xpx.toFixed(2) + '</td>' +
           '<td>' + fmtUSD(leg.cap) + '</td>' +
           '<td style="color:' + lrc + '">' + (leg.roi >= 0 ? '+' : '') + leg.roi.toFixed(2) + '%</td>' +
           '<td>' + (leg.end === 'refresh' ? '刷新滚存' : '出场') + '</td></tr>';
