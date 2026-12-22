@@ -138,10 +138,6 @@ body{padding-top:76px!important}
 </script>
 <!--/FAMILY_STATE_V1-->
 
-
-
-
-
 <div class="head">
   <h1>SPY 3分钟 · 上午慢版 EMA20 + 下午定版（av2）— 2026 全年研究页（混合版）</h1>
   <div><span class="ret">×39251.73</span> <span style="font-size:13.5px;color:#5b606b">2026 复利倍数（日预算 p=0.25、f=0.4，每年初 $100k） · 1901 串 · 胜率 27.6% · 逐串合计（按总投入额） -2,029.6 pp · 总盈亏 $3,925,073,420</span></div>
@@ -619,14 +615,13 @@ function showDay(date) {
         label: {position: up ? 'bottom' : 'top', backgroundColor: up ? HG : HR}});
     }
   }
-  // ladder adds -> yellow arrows pointing at the price line
-  const dMin = Math.min.apply(null, M1C), dMax = Math.max.apply(null, M1C);
-  const aOff = Math.max(0.3, (dMax - dMin) * 0.05);
+  // ladder adds -> yellow arrows anchored on the signal bar's price point
+  // (hama_full 口径 2026-12-22: 锚在信号根价格点上、零偏移, 不再飘离曲线)
   const addPts = [];
   exec.forEach(t => (t.lots || []).forEach(lg => {
     if (lg.otype !== 'add') return;
     const isCall = t.kind === 'call';
-    addPts.push({value: [addX(lg.etime), isCall ? lg.epx - aOff : lg.epx + aOff],
+    addPts.push({value: [addX(lg.etime), lg.epx],
                  symbolRotate: isCall ? 0 : 180});
   }));
   const qqeBars = qqeVal1.map((v, j) => ({value: v, itemStyle: {color: qqeColor(R[rowOf[j]])}}));
@@ -738,7 +733,7 @@ function showDay(date) {
         symbol: 'diamond', symbolSize: 14, z: 10},
       {name: '加仓', type: 'scatter', xAxisIndex: 0, yAxisIndex: 0, data: addPts,
         symbol: 'arrow', symbolSize: 16, z: 11,
-        itemStyle: {color: '#FFC400', borderColor: '#7a5c00', borderWidth: 1}},
+        itemStyle: {color: '#FFC400', borderColor: '#fff', borderWidth: 0.8}},
       {name: 'QQE', type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: qqeBars,
         markLine: {silent: true, symbol: 'none', lineStyle: {color: '#9598a3', width: 1}, label: {show: false}, data: [{yAxis: 0}]}}
     ]
