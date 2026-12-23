@@ -4577,6 +4577,14 @@ return _origEnvTip(ps, barInfo);
     _sw.append("</script>")
     html = html.replace("</body>", "\n".join(_sw) + "</body>", 1)
 
+    # 站点瘦身 (2026-12-23): 同日基础数据跨策略段共享一份, 值逐字不变;
+    # slim_day_page 内部全校验, 任何异常自动回退原页; WAVE_SLIM=0 可关
+    if os.environ.get("WAVE_SLIM", "1") != "0":
+        try:
+            from slim_day_page import slim_html
+            html = slim_html(html)
+        except Exception as _se:
+            print(f"  slim skipped: {_se}")
     open(out, "w").write(html)
     print(f"wrote {out} ({len(times)} bars, {len(qpins)+len(spins)} pins, pos={pos_txt})")
     # ---- 复利模拟页 (user 2026-11-23 令): compound_chains.json 与
