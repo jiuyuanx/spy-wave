@@ -214,7 +214,7 @@ function render() {
           else s += '<br>回吐未武装 (峰值到 ×' + (1 + tr[3] / 100).toFixed(3) + ' 才武装)'; }
         return s; }}, TT),
     legend: {type: 'scroll', data: ['SPY 1m', '压带上', '压带下', 'A-v2云', 'A-v2多', 'A-v2空', '滞后箱', '顺向加仓', '逆向加仓', '回撤加仓', '贴带加仓', '逐仓换约', '回吐止盈', '巨轮钳止盈', '贴边不止盈', 'ER提前武装', '箱边提前武装', '尾盘武装止盈', '止盈回补', '谷底回补', '谷底武装止盈', '贴带加成回补', '早亏止损', '箱子挡回补', '极值上', '极值下', '挂等待', '过期作废', '等待取消'], top: 0, left: 'center',
-      selected: {'顺向加仓': false, '回撤加仓': false, '滞后箱': false}},
+      selected: {'顺向加仓': false, '回撤加仓': false, '滞后箱': false, '逐仓换约': false}},
     grid: [{left: 52, right: 14, top: 36, height: '86%'}],
     xAxis: [{type: 'category', data: dd.xs, axisLabel: {fontSize: 10}}],
     yAxis: [{scale: true}],
