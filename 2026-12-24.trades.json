@@ -1,0 +1,1 @@
+{"day": "2026-12-24", "equity": 6397.54, "realized": -0.0, "unrealized": 41.0, "api_pos": "call 3张@737", "orders": [{"o_t": "09:31", "c_t": null, "dir": "call", "op": "实盘CALL", "qty": 3.0, "symbol": "SPY261228C00737000", "o_avg": 2.2233, "c_avg": null, "pnl": 41.0, "ret": 0.06147, "est_pnl": 18.28, "est_ret": 0.027405193749997715}]}
