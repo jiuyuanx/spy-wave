@@ -403,7 +403,7 @@ function render() {
   const RSN_CN = {DECAY: '衰减出场', DECAYF: '衰减加速出场', D4: '连减4根出场', GREY: 'QQE转灰', FLIP: '新波反向', HB: '回补门槛平仓', BG: '背景破', SL: '止损', EOD: '日终平仓', CTRX: '逆势衰减出场', STX: 'ST延迟翻仓平仓', STOUT: 'ST翻转出场', BANDX: '穿带平仓', SZX: '小波过零出场', TOW: '做T·被顺势开仓平', TFLIP: '做T·反手平', TEOD: '做T·日终平', TTP: '做T·到边止盈', TSTOP: '做T·止损'};
   const ev = {};
   dd.trades.forEach(t => {
-    const srcTxt = t.src === 'T' ? '做T·边缘反手' : (t.ctr0 ? ('逆势·' + (t.csub === 'F' ? '标准跟随' : (t.csub === 'DF' ? '衰减加速' : '衰减翻仓确认'))) : (t.src === 'REV' ? '衰减trigger·等确认' : (t.src === 'REVF' ? '衰减trigger·加速' : '顺势凑齐')));
+    const srcTxt = t.src === 'T' ? '做T·边缘反手' : (t.ctr0 ? ('逆势·' + (t.csub === 'F' ? '标准跟随' : (t.csub === 'DF' ? '衰减加速' : (t.csub === 'QX' ? '变号跟随' : '衰减翻仓确认')))) : (t.src === 'REV' ? '衰减trigger·等确认' : (t.src === 'REVF' ? '衰减trigger·加速' : '顺势凑齐')));
     (ev[t.trig] = ev[t.trig] || []).push('开' + (t.dir === 1 ? ' Call' : ' Put') + ' · ' + srcTxt);
     const rrf = (t.rf !== undefined && t.rf !== null) ? t.rf : t.r;
     (ev[t.xs] = ev[t.xs] || []).push('平仓 · ' + (RSN_CN[t.rsn] || t.rsn) + ' · 本笔全栈 ' + (rrf >= 0 ? '+' : '') + rrf.toFixed(2) + '%（基线 ' + (t.r >= 0 ? '+' : '') + t.r.toFixed(2) + '%）' + (t.conv ? ' · 中途转顺势单' : ''));
@@ -679,7 +679,7 @@ function render() {
     const bgc = rf >= 0 ? 'background:#dcfce7' : 'background:#fee2e2';
     const buildTxt = (t.bx !== undefined && t.bx !== null) ? ((t.bt && t.bt.length === 2) ? ', 大柱留一手·已补满@' + TIMESC[t.bt[1][0]] : ', 大柱留一手·只到20%') : ((t.bb !== undefined && t.bb !== null) ? ', 已补满@' + TIMESC[t.bb] : ((t.bq !== undefined && t.bq !== null && t.bq < 1) ? ', 只起步' + Math.round(t.bq * 100) + '%' : ''));
     return TIMESC[t.trig] + ' 触发 → ' + TIMES[t.eb] + ' 开' + (t.dir === 1 ? ' Call' : ' Put') + ' @' + t.ep.toFixed(2) +
-    ' → ' + (t.xb === t.xs ? TIMESC[t.xb] : TIMES[t.xb]) + ' 平 @' + t.xp.toFixed(2) + ' <b style="' + bgc + ';padding:0 5px;border-radius:3px">' + (rf >= 0 ? '+' : '') + rf.toFixed(2) + '%</b> (全栈收益 · 基线 ' + (t.r >= 0 ? '+' : '') + t.r.toFixed(2) + '%, ' + t.rsn + (t.ctr0 ? ', 逆势' + (t.csub === 'F' ? '·跟随' : (t.csub === 'DF' ? '·衰减加速' : '·衰减确认')) : (t.src && t.src !== 'STD' ? ', 衰减trigger' + (t.src === 'REVF' ? '·加速' : '') : '')) + (t.conv ? ', 中途转顺势单' : '') + buildTxt + ', 止损位 ' + t.stop.toFixed(2) + ')';
+    ' → ' + (t.xb === t.xs ? TIMESC[t.xb] : TIMES[t.xb]) + ' 平 @' + t.xp.toFixed(2) + ' <b style="' + bgc + ';padding:0 5px;border-radius:3px">' + (rf >= 0 ? '+' : '') + rf.toFixed(2) + '%</b> (全栈收益 · 基线 ' + (t.r >= 0 ? '+' : '') + t.r.toFixed(2) + '%, ' + t.rsn + (t.ctr0 ? ', 逆势' + (t.csub === 'F' ? '·跟随' : (t.csub === 'DF' ? '·衰减加速' : (t.csub === 'QX' ? '·变号跟随' : '·衰减确认'))) : (t.src && t.src !== 'STD' ? ', 衰减trigger' + (t.src === 'REVF' ? '·加速' : '') : '')) + (t.conv ? ', 中途转顺势单' : '') + buildTxt + ', 止损位 ' + t.stop.toFixed(2) + ')';
   }).join('<br>');
 }
 render();
